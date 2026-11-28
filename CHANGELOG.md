@@ -1,5 +1,14 @@
 # OpenMap changelog
 
+## Unreleased
+
+### Fixed
+
+- **Opening the map with Questie's icons doesn't trip "script ran too long"**: as the map first opened
+  (and on a new zone), Questie's whole set of icons was placed in one frame, and with OpenMap's on the
+  neighbouring zones as well it could run past the game's limit. Once that refresh has taken 8 ms, the
+  icons OpenMap adds beyond the zone's edge are placed over the next frames, 3 ms a frame (#433, #162).
+
 ## v0.8.15 (2026-11-29)
 
 ### Fixed
