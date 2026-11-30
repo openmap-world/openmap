@@ -592,5 +592,6 @@
  "Terrain view": "Vista del terreno",
  "Show the game's real terrain imagery up close, instead of the painted map. Off: the painted map leads, with the minimap detail mixing in as you zoom in.": "Mostra il terreno reale del gioco da vicino, al posto della mappa dipinta. Disattivato: la mappa dipinta prevale e il dettaglio della minimappa si fonde ingrandendo.",
  "Terrain view from the whole world": "Vista del terreno da tutto il mondo",
- "Show the terrain imagery from the whole-world view too, not only up close. With Terrain view on.": "Mostra il terreno anche dalla vista del mondo intero, non solo da vicino. Con la vista del terreno attiva."
+ "Show the terrain imagery from the whole-world view too, not only up close. With Terrain view on.": "Mostra il terreno anche dalla vista del mondo intero, non solo da vicino. Con la vista del terreno attiva.",
+ "%s was blocked. Type /reload here and it works in this battleground.": "%s è stato bloccato. Scrivi /reload qui e funzionerà in questo campo di battaglia."
 }

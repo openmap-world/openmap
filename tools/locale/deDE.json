@@ -596,5 +596,6 @@
  "Terrain view": "Geländeansicht",
  "Show the game's real terrain imagery up close, instead of the painted map. Off: the painted map leads, with the minimap detail mixing in as you zoom in.": "Zeigt beim Hineinzoomen das echte Gelände des Spiels statt der gemalten Karte. Aus: Die gemalte Karte führt; beim Hineinzoomen blendet sich das Detail der Minikarte ein.",
  "Terrain view from the whole world": "Geländeansicht aus der ganzen Welt",
- "Show the terrain imagery from the whole-world view too, not only up close. With Terrain view on.": "Zeigt das Gelände auch aus der ganzen Welt, nicht nur nah herangezoomt. Mit Geländeansicht an."
+ "Show the terrain imagery from the whole-world view too, not only up close. With Terrain view on.": "Zeigt das Gelände auch aus der ganzen Welt, nicht nur nah herangezoomt. Mit Geländeansicht an.",
+ "%s was blocked. Type /reload here and it works in this battleground.": "%s wurde blockiert. Gebt hier /reload ein, dann funktioniert es auf diesem Schlachtfeld."
 }
