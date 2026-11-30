@@ -48,6 +48,7 @@ class CaveTests(unittest.TestCase):
             local O = 32 * 1600 / 3
             S = { viewHooks = {} }
             function S.Size() return 1.5, 1 end
+            function S.TexFile(kind, file, filter) return file, filter end   -- (no other addon's textures)
             S.CaveMasks = "MapCave/"
             function S.FromYards(cont, x, y)
                 local du = cont == 0 and 0.55 or 0.04

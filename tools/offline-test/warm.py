@@ -31,6 +31,7 @@ class WarmFilesTests(unittest.TestCase):
             S = { built = true }
             rects = { [1] = { 0.4, 0.6, 0.4, 0.6 } }
             function S.Rect(mapID) local r = rects[mapID] if r then return r[1], r[2], r[3], r[4] end end
+            function S.TexFile(kind, file, filter) return file, filter end   -- (no other addon's textures)
             Baked = { frame = {}, use = true, path = "Tiles\\\\", tiles = {} }
             for i = 0, 9 do
                 for j = 0, 9 do

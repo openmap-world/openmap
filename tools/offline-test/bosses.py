@@ -62,7 +62,8 @@ class InstanceHereTests(unittest.TestCase):
         worldmap = ns.NewModule(ns, "worldmap")
         worldmap.padRoots = self.lua.table()
         worldmap.IsStitched = self.lua.eval("function() return false end")
-        ns.MapStitch = self.lua.eval("{ InstanceMap = function() end, InstanceName = function(inst) return inst[2] end }")
+        ns.MapStitch = self.lua.eval("{ InstanceMap = function() end, InstanceName = function(inst) return inst[2] end,"
+                                      " TexFile = function(kind, file, filter) return file, filter end }")
         for name in ("DungeonJournal.lua", "Dungeons.lua"):
             path = addon / "Map" / name
             run(path.read_text(encoding="utf-8"), str(path), ns)

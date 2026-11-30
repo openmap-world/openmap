@@ -160,4 +160,35 @@ OM.RegisterTownsfolkProvider("MyNPCs", {
 Questie's own `QuestieDB` and `ZoneDB` modules have this shape. Yours is used whenever it's
 registered, Questie or not; pass `nil` to take it off.
 
+### Your own textures in place of OpenMap's
+
+(version 6) An addon with its own copies of the map's art (sharper, recoloured, another style) can
+have OpenMap draw them instead, without changing OpenMap's files:
+
+```lua
+OM.RegisterTextureResolver("MyArtPack", function(kind, file)
+	if kind == "minimap" and MyArtPack.minimap[file] then
+		return "Interface\\AddOns\\MyArtPack\\Minimap\\" .. file, "TRILINEAR"
+	end
+end)
+```
+
+Your function gets a kind and the file OpenMap would draw, and returns the file to draw instead (a
+path or file ID) and, if you like, the texture filter to draw it with (`"zone"`, `"minimap"` and
+`"floor"`; `"art"` is always drawn `TRILINEAR`); `nil` keeps OpenMap's.
+
+| `kind` | `file` |
+|---|---|
+| `"zone"` | a baked zone tile's path (`...\MapZones\<i>_<j>`, or `...\MapZones\<locale>\<i>_<j>`) |
+| `"art"` | a map's art tile, its base art or an explored overlay: Blizzard's file ID, or the path of OpenMap's cleaned copy (`...\MapArt\<mapID>_<n>`) |
+| `"minimap"` | a minimap tile's file ID (the game's minimap drawn over the map up close; not OpenMap's smaller copies further out) |
+| `"floor"` | a dungeon's or cave's map tile: a file ID, or the path of OpenMap's copy |
+
+Yours must cover the same area as OpenMap's file (it can have more pixels). Answer only for files you
+have: the game can't find files added since it started, and only a baked zone tile falls back to
+OpenMap's own then. Each file is asked about
+once and the answer kept, so drawing stays cheap: register when your addon loads. Files already drawn
+keep theirs until they're drawn again. With several resolvers, the first answer wins, in the order
+their owners' names sort. Pass `nil` as the function to take yours off.
+
 Errors in your functions are reported (the game's error handler) and don't break the map.

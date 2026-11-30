@@ -1,5 +1,14 @@
 # OpenMap changelog
 
+## Unreleased
+
+### New
+
+- **Other addons' textures in place of OpenMap's** (API version 6): `RegisterTextureResolver` lets an addon
+  give its own files for the baked zone tiles, the maps' art, the minimap tiles up close and dungeon and cave
+  maps, so an art pack can swap them without changing OpenMap's files (docs/api.md). Nothing changes
+  without one. By wealdly.
+
 ## v0.8.15 (2026-11-29)
 
 ### Fixed
