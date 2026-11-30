@@ -369,16 +369,78 @@ local function Pow2(n)
 	return p
 end
 
+-- Other addons' files in place of OpenMap's (OpenMapAPI.RegisterTextureResolver, docs/api.md): asked
+-- with a kind ("zone", "art", "minimap", "floor") and the file OpenMap would draw; each file once, the
+-- answer kept, so drawing stays a table lookup. None registered: the file as it is, nothing asked
+-- (in a block of its own: the file's main chunk is at Lua 5.1's 200 locals)
+do
+	local resolvers, resolved = {}, {}     -- { { owner, fn } } by owner's name; resolved[kind][file] = { file, filter } or false
+	function S.SetTextureResolver(owner, fn)
+		for i = #resolvers, 1, -1 do if resolvers[i][1] == owner then table.remove(resolvers, i) end end
+		if fn then
+			resolvers[#resolvers + 1] = { owner, fn }
+			table.sort(resolvers, function(a, b) return a[1] < b[1] end)
+		end
+		wipe(resolved)
+	end
+
+	-- the file to draw in place of `file`, and its filter (a resolver's, else `filter`)
+	function S.TexFile(kind, file, filter)
+		if file == nil or #resolvers == 0 then return file, filter end
+		local cache = resolved[kind]
+		if not cache then
+			cache = {}
+			resolved[kind] = cache
+		end
+		local r = cache[file]
+		if r == nil then
+			r = false
+			for _, e in ipairs(resolvers) do
+				local ok, out, outFilter = pcall(e[2], kind, file)
+				if not ok then
+					geterrorhandler()(out)
+				elseif type(out) == "string" or type(out) == "number" then
+					r = { out, type(outFilter) == "string" and outFilter or nil }
+					break
+				end
+			end
+			cache[file] = r
+		end
+		if not r then return file, filter end
+		return r[1], r[2] or filter
+	end
+
+	-- a list of files with each resolved (S.TexFile); the list itself when nothing changes
+	function S.TexFiles(kind, files)
+		if not files or #resolvers == 0 then return files end
+		local out
+		for i, f in ipairs(files) do
+			local g = S.TexFile(kind, f)
+			if g ~= f then
+				if not out then
+					out = {}
+					for j, h in ipairs(files) do out[j] = h end
+				end
+				out[i] = g
+			end
+		end
+		return out or files
+	end
+end
+
 -- a map's art tiles (file IDs, row-major): the client's, with any hand-cleaned tiles
--- (ns.MapArtEdits, tools/map-art) in their place
+-- (ns.MapArtEdits, tools/map-art) in their place, and any other addon's (S.TexFiles; the overlays'
+-- too, ForEachPiece, where a tile another addon gives is drawn even if the game's is blank, ns.MapBlank)
 local function ArtFiles(mapID)
 	local files = C_Map.GetMapArtLayerTextures(mapID, 1)
 	local edits = ns.MapArtEdits and ns.MapArtEdits[mapID]
-	if not files or not edits then return files end
-	local out = {}
-	for i, f in ipairs(files) do out[i] = f end
-	for _, i in ipairs(edits) do out[i] = TEX .. "MapArt\\" .. mapID .. "_" .. i end
-	return out
+	if files and edits then
+		local out = {}
+		for i, f in ipairs(files) do out[i] = f end
+		for _, i in ipairs(edits) do out[i] = TEX .. "MapArt\\" .. mapID .. "_" .. i end
+		files = out
+	end
+	return S.TexFiles("art", files)
 end
 
 local PlaceRecord, ForEachPiece
@@ -650,13 +712,15 @@ ForEachPiece = function(mapID, fn)
 		local key = info.textureWidth .. ":" .. info.textureHeight .. ":" .. info.offsetX .. ":" .. info.offsetY
 		seen[key] = true
 		if not info.isShownByMouseOver then
-			fn(info.fileDataIDs, info.offsetX, info.offsetY, info.textureWidth, info.textureHeight, 1, Piece(mapID, key, false))
+			fn(S.TexFiles("art", info.fileDataIDs), info.offsetX, info.offsetY, info.textureWidth, info.textureHeight, 1, Piece(mapID, key, false))
 		end
 	end
 	for key, ids in pairs(reveal or {}) do
 		if not seen[key] then
 			local w, h, x, y = strsplit(":", key)
-			fn({ strsplit(",", ids) }, tonumber(x), tonumber(y), tonumber(w), tonumber(h), 0, Piece(mapID, key, true))
+			local files = { strsplit(",", ids) }
+			for i, f in ipairs(files) do files[i] = tonumber(f) or f end   -- (file IDs, as the client's: a resolver is asked about those)
+			fn(S.TexFiles("art", files), tonumber(x), tonumber(y), tonumber(w), tonumber(h), 0, Piece(mapID, key, true))
 		end
 	end
 end
@@ -3269,7 +3333,7 @@ function S.WarmFiles(mapID, most)
 			end
 		end
 		table.sort(near, function(a, c) return a[1] < c[1] end)
-		for _, n in ipairs(near) do Add(Baked.path .. n[2]) end
+		for _, n in ipairs(near) do Add((S.TexFile("zone", Baked.path .. n[2]))) end
 	end
 	return files
 end
@@ -3455,7 +3519,11 @@ function Baked.Cull()
 		local near = not box or (t.u1 > box[1] and t.u0 < box[3] and t.v1 > box[2] and t.v0 < box[4])
 		if near and not t.tex then
 			t.tex = f:CreateTexture(nil, "ARTWORK")
-			local ok = t.tex:SetTexture(Baked.path .. t.name, nil, nil, "TRILINEAR")
+			local own = Baked.path .. t.name
+			local file, filter = S.TexFile("zone", own, "TRILINEAR")
+			local ok = t.tex:SetTexture(file, nil, nil, filter)
+			-- (another addon's the game can't find, its files new since the game started: OpenMap's own)
+			if ok == false and file ~= own then ok = t.tex:SetTexture(own, nil, nil, "TRILINEAR") end
 			t.tex:SetTexCoord(Baked.inset, 1 - Baked.inset, Baked.inset, 1 - Baked.inset)
 			t.tex:SetDesaturation(Baked.desat)
 			Record(t.tex, t.x, t.y, t.size, t.size)

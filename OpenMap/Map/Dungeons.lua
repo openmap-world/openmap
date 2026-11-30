@@ -261,7 +261,10 @@ local function ShowFloor(i, quiet)
 	view.floor = i
 	local f = floors[i]
 	for k, t in ipairs(view.tiles) do
-		if f.tiles then t:SetTexture(f.tiles[k], nil, nil, "TRILINEAR") end
+		if f.tiles then
+			local file, filter = S.TexFile("floor", f.tiles[k], "TRILINEAR")
+			t:SetTexture(file, nil, nil, filter)
+		end
 		t:SetShown(f.tiles and true or false)
 	end
 	view.blank:SetShown(f.blank and true or false)
@@ -1346,7 +1349,7 @@ local function Preload(pin)
 		for _, file in ipairs(f and f.tiles or {}) do
 			n = n + 1
 			preload.tex[n] = preload.tex[n] or preload:CreateTexture()
-			preload.tex[n]:SetTexture(file)
+			preload.tex[n]:SetTexture((S.TexFile("floor", file)))
 		end
 	end
 end
@@ -2017,7 +2020,8 @@ FillSide = function()
 			for k, t in ipairs(w.tiles) do
 				local c, r = (k - 1) % 4, math.floor((k - 1) / 4)
 				local cw, ch = math.min(256, PIC_W - c * 256), math.min(256, PIC_H - r * 256)
-				t:SetTexture(f.tiles and f.tiles[k], nil, nil, "TRILINEAR")
+				local file, filter = S.TexFile("floor", f.tiles and f.tiles[k], "TRILINEAR")
+				t:SetTexture(file, nil, nil, filter)
 				t:SetSize(cw * s, ch * s)
 				t:SetPoint("TOPLEFT", 1 + c * 256 * s, -1 - r * 256 * s)
 				t:SetTexCoord(0, cw / 256, 0, ch / 256)
@@ -2576,7 +2580,7 @@ function mod.HoldDungeonHere()
 	local inst = mod.db.keepWarm ~= false and MapsOn() and InstanceHere()
 	local floors = inst and not DungeonMap(inst) and FloorsOf(inst)
 	for _, f in ipairs(floors or {}) do
-		for _, file in ipairs(f.tiles or {}) do files[#files + 1] = file end
+		for _, file in ipairs(f.tiles or {}) do files[#files + 1] = S.TexFile("floor", file) end
 	end
 	if #files == 0 and not holdFrame then return end
 	if not holdFrame then

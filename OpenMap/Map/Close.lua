@@ -150,7 +150,8 @@ local function Tile(layer, fid, cont)
 		if mask then t[1]:AddMaskTexture(mask) end
 		t.mask = mask
 	end
-	t[1]:SetTexture(fid, nil, nil, "LINEAR")
+	local file, filter = S.TexFile("minimap", fid, "LINEAR")
+	t[1]:SetTexture(file, nil, nil, filter)
 	t.omA = nil                 -- (its alpha set again: UpdateMinimap skips an unchanged one)
 	return t
 end
@@ -414,7 +415,8 @@ local function UpdateGapMinimap(conts, u, v, hu, hv, alpha)
 									tex:AddMaskTexture(landMask)
 									tex.cont = cont
 								end
-								tex:SetTexture(fid, nil, nil, "LINEAR")
+								local file, filter = S.TexFile("minimap", fid, "LINEAR")
+								tex:SetTexture(file, nil, nil, filter)
 								tex:SetVertexColor(Tint(GapTone(cu, cv)))
 								S.PlaceWorld(tex, math.min(u0, u1), math.min(v0, v1), math.max(u0, u1), math.max(v0, v1))
 								tex:Show()
@@ -545,7 +547,8 @@ local function Cave(layer, id, c)
 		local col, row = (n - 1) % 4, math.floor((n - 1) / 4)
 		local pw, ph = math.min(256, 1002 - col * 256), math.min(256, 668 - row * 256)
 		local tex = frame:CreateTexture(nil, "ARTWORK")
-		tex:SetTexture(fid, nil, nil, "TRILINEAR")
+		local file, filter = S.TexFile("floor", fid, "TRILINEAR")
+		tex:SetTexture(file, nil, nil, filter)
 		tex:SetTexCoord(0, pw / 256, 0, ph / 256)
 		local x0, y0 = u0 + col * tw, v0 + row * th
 		S.PlaceWorld(tex, x0, y0, x0 + tw * pw / 256, y0 + th * ph / 256)

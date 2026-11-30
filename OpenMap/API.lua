@@ -2,7 +2,7 @@
 -- OpenMapAPI: for other addons (docs/api.md). OpenMapAPI.version goes up when something is added;
 -- nothing in it is changed or taken away without a new major version (OpenMapAPI.major).
 -- Read-only, plus "add your own": nothing here lets another addon change OpenMap's own settings
--- or state. Every function is safe to call before the map has opened (it returns nil then).
+-- or state (a texture resolver swaps which files are drawn, not what OpenMap does with them). Every function is safe to call before the map has opened (it returns nil then).
 --
 -- Positions: `u, v` are a point on OpenMap's stitched Azeroth, 0..1 across and down (the same
 -- space as the in-game report codes); `x, y` a point on a uiMap, 0..1, as Blizzard's map APIs.
@@ -19,7 +19,7 @@ local _, ns = ...
 local S = ns.MapStitch
 local mod = ns:GetModule("worldmap")
 
-local API = { major = 1, version = 5 }
+local API = { major = 1, version = 6 }
 OpenMapAPI = API
 
 local CBH = LibStub and LibStub("CallbackHandler-1.0", true)
@@ -156,6 +156,20 @@ function API.RegisterTownsfolkProvider(owner, provider)
 		error("OpenMapAPI.RegisterTownsfolkProvider(owner, { db = { NPCPointers, npcFlags, QueryNPCSingle [, QueryObjectSingle] }, zones = { GetUiMapIdByAreaId } [, mailboxes] })", 2)
 	end
 	if mod.SetTownsfolkProvider then mod.SetTownsfolkProvider(provider) end
+end
+
+-- (version 6) files of yours drawn in place of OpenMap's: fn(kind, file) returns a file (a path or file
+-- ID) and, optionally, a texture filter ("LINEAR", "TRILINEAR", ...), or nil to keep OpenMap's. `kind`:
+-- "zone" (a baked zone tile, its path), "art" (a map's art tile: a file ID, or the path of one of
+-- OpenMap's cleaned copies), "minimap" (a minimap tile's file ID, drawn up close) or "floor" (a dungeon
+-- or cave map's tile: a file ID or a path). Each file is asked about once and the answer kept, so
+-- register at load: files already drawn keep theirs until drawn again. Several resolvers: the first
+-- answer, in the order their owners' names sort. nil takes yours off. See docs/api.md
+function API.RegisterTextureResolver(owner, fn)
+	if type(owner) ~= "string" or (fn ~= nil and type(fn) ~= "function") then
+		error("OpenMapAPI.RegisterTextureResolver(owner, fn(kind, file) -> file [, filter])", 2)
+	end
+	S.SetTextureResolver(owner, fn)
 end
 
 -- for Panel.lua: the toggles, as its checklist's rows (each tab's under its section's heading)
