@@ -25,5 +25,5 @@ ns.MapZoneArt = {
 	},
 	handPx = 32,   -- the live layers take over against this px (Stitch.lua's Baked.handPx) ...
 	finer = { 1418, 1427, 1430, 1431, 1432, 1433, 1435, 1450, 2652 },   -- ... but for these zones, whose own art is finer than px: against px
-	locales = { ptBR = true, ruRU = true },   -- MapZones\<locale>\: those clients' own art, in their language
+	locales = { deDE = true, ptBR = true, ruRU = true },   -- MapZones\<locale>\: those clients' own art, in their language
 }
