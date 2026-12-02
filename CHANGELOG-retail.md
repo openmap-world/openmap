@@ -1,5 +1,13 @@
 # OpenMap changelog
 
+## Unreleased
+
+### Fixed
+
+- **Reimporting shared map pins** adds new pins and skips pins you've already imported, even when
+  their exported notes change. Notes with spaces now survive sharing by code.
+  ([#522](https://github.com/openmap-world/openmap/issues/522))
+
 ## v0.8.15 (2026-11-29)
 
 ### Fixed

@@ -8,7 +8,7 @@
 -- reads (whoever gets them is asked first; a note arrives as plain text, cut short); or as a code
 -- to copy and paste anywhere, which the list's Import adds.
 -- A pin: { id, map (uiMapID), x, y (on that map, 0..1), note, color (COLORS), from (who shared
--- it), at (time()) }
+-- it), at (time()), sharedId (optional, for pasted codes) }
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -30,6 +30,7 @@ mod.defaults.pinsGroupAdd = false -- pins your party or raid shares are added wi
 
 local PREFIX = "OpenMap"        -- (its addon messages)
 local CODE = "OMPINS1:"         -- (a code of pins, to paste)
+local CODE_IDS = "OMPINIDS1:"    -- (optional pin IDs after the code)
 local NOTE_MAX = 160            -- characters of a note
 local SHARE_MAX = 100           -- pins from one share, at most
 local SEND_GAP = 0.3            -- seconds between messages sent (the game holds back a burst)
@@ -258,46 +259,78 @@ local function Share(pins, to)
 		target or SHARE_TO[to] or "?")
 end
 
-local function Escape(note) return (note:gsub("[%%,;]", function(c) return ("%%%02X"):format(c:byte()) end)) end
+local function Escape(note) return (note:gsub("[%%,;%s]", function(c) return ("%%%02X"):format(c:byte()) end)) end
 local function Unescape(note) return (note:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end)) end
 
 local function CodeOf(pins)
-	local parts = {}
-	for _, p in ipairs(pins) do
-		parts[#parts + 1] = ("%d,%.4f,%.4f,%d,%s"):format(p.map, p.x, p.y, p.color or 1, Escape(p.note or ""))
+	if #pins == 0 then return CODE end
+	local db = DB()
+	-- Local pin numbers are only unique within one save. The prefix contains no character or account name.
+	if not db.shareKey then
+		db.shareKey = ("%x%06x%06x"):format(time(), math.random(0, 0xffffff), math.random(0, 0xffffff))
 	end
-	return CODE .. table.concat(parts, ";")
+	local parts, ids = {}, {}
+	for _, p in ipairs(pins) do
+		p.sharedId = p.sharedId or ("%s-%d"):format(db.shareKey, p.id)
+		parts[#parts + 1] = ("%d,%.4f,%.4f,%d,%s"):format(p.map, p.x, p.y, p.color or 1, Escape(p.note or ""))
+		ids[#ids + 1] = p.sharedId
+	end
+	-- Older versions read the first token as before. The IDs are in the same order as the pins.
+	return CODE .. table.concat(parts, ";") .. " " .. CODE_IDS .. table.concat(ids, ",")
 end
 
 -- a pin's fields from a message or a code, checked: a map on the stitched world, a point on it
 local function Valid(m, x, y, color, note)
 	m, x, y, color = tonumber(m), tonumber(x), tonumber(y), tonumber(color)
-	if not (m and x and y) or x < 0 or x > 1 or y < 0 or y > 1 or not S.Rect(m) then return end
+	if not Safe.Finite(m, x, y) or x < 0 or x > 1 or y < 0 or y > 1 or not S.Rect(m) then return end
 	return { map = m, x = Round(x), y = Round(y), color = COLORS[color or 1] and color or 1, note = Clean(note) }
 end
 
--- pins not already here (the same place and note): added; how many
+-- A known shared ID keeps the copy we already have, including any local edits.
 local function AddAll(pins, from)
 	local n = 0
 	for _, q in ipairs(pins) do
-		local dup = false
+		local existing
 		for _, p in ipairs(DB().list) do
-			if Same(p, q.map, q.x, q.y) and p.note == q.note then dup = true break end
+			if q.sharedId and p.sharedId == q.sharedId then existing = p break end
+			if not existing and Same(p, q.map, q.x, q.y) and p.note == q.note then
+				existing = p
+				if not q.sharedId then break end
+			end
 		end
-		if not dup then Add(q.map, q.x, q.y, q.note, q.color, from) n = n + 1 end
+		if existing then
+			-- An unchanged pin from an older code can pick up its ID on the next import.
+			existing.sharedId = existing.sharedId or q.sharedId
+		else
+			local pin = Add(q.map, q.x, q.y, q.note, q.color, from)
+			pin.sharedId = q.sharedId
+			n = n + 1
+		end
 	end
 	mod.RefreshPins()
 	return n
 end
 
 local function FromCode(text)
-	local body = tostring(text or ""):match(CODE:gsub("%p", "%%%0") .. "(%S+)")
+	text = tostring(text or "")
+	local body, after = text:match(CODE .. "(%S+)()")
 	if not body then return end
+	local ids = text:sub(after):match("^%s+" .. CODE_IDS .. "(%S+)")
+	if ids then
+		local _, separators = body:gsub(";", "")
+		local _, idSeparators = ids:gsub(",", "")
+		if separators ~= idSeparators then ids = nil end
+	end
+	local nextId = ids and (ids .. ","):gmatch("([^,]*),")
 	local pins = {}
-	for part in body:gmatch("[^;]+") do
+	for part in (body .. ";"):gmatch("(.-);") do
+		local id = nextId and nextId()
 		local m, x, y, color, note = strsplit(",", part, 5)
 		local q = Valid(m, x, y, color, Unescape(note or ""))
-		if q then pins[#pins + 1] = q end
+		if q then
+			if id and #id <= 48 and id:match("^[0-9a-f]+%-%d+$") then q.sharedId = id end
+			pins[#pins + 1] = q
+		end
 		if #pins >= SHARE_MAX * 5 then break end
 	end
 	return pins
