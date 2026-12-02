@@ -1197,13 +1197,13 @@ local function DockEnter(pin)
 	local info = pin.away and C_Map.GetMapInfo(pin.away)
 	if info then
 		GameTooltip:AddLine(L["To"] .. " " .. (info.name or "?"), 1, 1, 1)
-		GameTooltip:AddLine(L["Click to open its map"], 0.6, 0.6, 0.6)
+		GameTooltip:AddLine((ns.GoldKeys or tostring)(L["Click: open its map"]), 0.6, 0.6, 0.6)
 	elseif pin.to then
 		-- where it goes: the zone at the other end, in the player's language
 		local chain = S.ChainAt(pin.to[1], pin.to[2])
 		local info = C_Map.GetMapInfo(chain[#chain])
 		if info and info.name then GameTooltip:AddLine(L["To"] .. " " .. info.name, 1, 1, 1) end
-		GameTooltip:AddLine(L["Click to go to the other end"], 0.6, 0.6, 0.6)
+		GameTooltip:AddLine((ns.GoldKeys or tostring)(L["Click: go to the other end"]), 0.6, 0.6, 0.6)
 	end
 	GameTooltip:Show()
 end
@@ -2457,9 +2457,10 @@ end
 
 -- A texture that's just been given its file by its own layer, faded in over LOAD_FADE as the loader's are (in
 -- its steps), toward the alpha the layer wants (S.SetAlphaSoft keeps that up to date meanwhile): the baked
--- tiles, the close-up minimap and its smaller copies, the caves, the shades. They came in at full strength as
--- each file arrived, a patchwork. Apart from the loader: its files in flight hold the baked tiles over the live
--- art (Baked.busy), which a minimap tile's fade mustn't. (On S: the file is near Lua's limit of 200 locals)
+-- tiles, the gaps' minimap, the caves, the shades. They came in at full strength as each file arrived, a
+-- patchwork. (Not the close-up minimap and its smaller copies: what they replace is held till they've loaded,
+-- Close.lua's Held, and a fade there let the parchment through.) Apart from the loader: its files in flight hold
+-- the baked tiles over the live art (Baked.busy), which these fades mustn't. (On S: the file is near Lua's limit of 200 locals)
 S.softIn = { list = {}, frame = CreateFrame("Frame") }
 S.softIn.frame:Hide()
 S.softIn.frame:SetScript("OnUpdate", function(self)
