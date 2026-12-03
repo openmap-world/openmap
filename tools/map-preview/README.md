@@ -40,9 +40,9 @@ colour settings), on the world in 512-px tiles (BLP, DXT5, or DXT1 for a tile wi
 which the map draws instead of the zones' hundreds of textures until the view passes the tiles'
 own pixels (`ZoneArt.lua`'s `handPx`, and `finer`: the zones whose own art is finer than the tiles, which hand
 over at their px). The art's colour is sampled with a cubic spline, its alpha and the masks bilinearly. The tiles carry the art's lettering, so they're drawn only on a client of their language: with
-`OPENMAP_LOCALE=ptBR` (or another client language), `OPENMAP_WOW` on an install of that language and a
-texture cache of its own, `--bake-zones` reads that client's art (`tools/casc`; wago.tools's files are
-enUS, and it says when one comes from there) and writes `MapZones/<locale>/` (with the city banner holes,
+`OPENMAP_LOCALE=ptBR` (or another client language) and a texture cache of its own, `--bake-zones` reads
+that client's art (`tools/casc` with `OPENMAP_WOW` on an install of that language, else wago.tools's copy in
+that language) and writes `MapZones/<locale>/` (with the city banner holes,
 as the English tiles: that client's banners are cut from its own art, `Stitch.lua`'s `c.banner`), and `Data/ZoneArt.lua` lists the languages baked. A language's
 tile that's byte for byte the English one (no lettering on it) is left out of its set and drawn from the
 English set (`zoneart.py`, run by every bake; `Data/ZoneArt.lua`'s `shared`), so after a bake of English

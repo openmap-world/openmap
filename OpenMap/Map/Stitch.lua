@@ -186,6 +186,7 @@ end
 local Baked = { FADE = { 0.95, 1.2 }, WARM = 0.85, tiles = {}, use = false, live = 1, warm = false, busy = false, holding = false,
 	path = TEX .. "MapZones\\", desat = 0, english = not GetLocale or GetLocale():sub(1, 2) == "en" }
 Baked.lettered = Baked.english
+Baked.letters = Baked.english and ns.MapLetterEnglish or GetLocale and GetLocale()   -- (letters.py's set: an English client's, a language's that takes in the English names)
 if not Baked.english and ns.MapZoneArt and ns.MapZoneArt.locales and ns.MapZoneArt.locales[GetLocale()] then
 	Baked.path, Baked.lettered = TEX .. "MapZones\\" .. GetLocale() .. "\\", true
 	Baked.shared = ns.MapZoneArt.shared and ns.MapZoneArt.shared[GetLocale()]
@@ -558,22 +559,22 @@ end
 -- colour-matched zones have them (and a client's territories without the rest: ns.MapTerritories)
 local function ZoneMask(parent, p, folder)
 	-- (a territory or land less the names round the zone's land in the client's language, where it has one:
-	-- MapTerritory, MapZoneLand and MapEdge leave out the English ones, ns.MapLetterTerritories, letters.py)
-	local own = (folder == TERRITORY or folder == ZONELAND or folder == EDGE) and ns.MapLetterTerritories and ns.MapLetterTerritories[GetLocale()]
-	local path = (own and own[p.mapID] and folder .. GetLocale() .. "\\" or folder) .. p.mapID
+	-- ns.MapLetterTerritories, letters.py)
+	local own = (folder == TERRITORY or folder == ZONELAND or folder == EDGE) and ns.MapLetterTerritories and ns.MapLetterTerritories[Baked.letters]
+	local path = (own and own[p.mapID] and folder .. Baked.letters .. "\\" or folder) .. p.mapID
 	if ns.MapGrade and ns.MapGrade[p.mapID] then return Feather(parent, p, path) end
 	if folder == TERRITORY and ns.MapTerritories and ns.MapTerritories[p.mapID] then return Feather(parent, p, path) end
 end
 
--- a zone's names in another language that a neighbour's own land would cover (ns.MapLetters,
--- tools/map-preview/letters.py: the masks were made round the English names, and longer ones went under
--- the zone drawn next to it, "Acampamento Taurajo" under Mulgore): their boxes in its art px, and a mask of
+-- a zone's names in the client's language that a neighbour's own land would cover (ns.MapLetters,
+-- tools/map-preview/letters.py: where two zones' own land overlaps, the one drawn next covers the other's names,
+-- "Acampamento Taurajo" under Mulgore, Tarren Mill under Alterac's): their boxes in its art px, and a mask of
 -- them on `parent`; nil where it has none
 function S.Letters(parent, p)
-	local words = ns.MapLetters and ns.MapLetters[GetLocale()]
+	local words = ns.MapLetters and ns.MapLetters[Baked.letters]
 	words = words and words[p.mapID]
 	if not words then return end
-	return words, Feather(parent, p, TEX .. "MapLetters\\" .. GetLocale() .. "\\" .. p.mapID)
+	return words, Feather(parent, p, TEX .. "MapLetters\\" .. Baked.letters .. "\\" .. p.mapID)
 end
 
 -- whether a piece (its art px) takes in any of those words

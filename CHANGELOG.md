@@ -1,5 +1,14 @@
 # OpenMap changelog
 
+## Unreleased
+
+### Fixed
+
+- **Place names at zone borders on English clients**: where a neighbouring zone's own land reaches over them,
+  names were painted over or half faded, Tarren Mill under Alterac's map, Skywatcher Plateau and Northwatch Hold
+  in the Barrens, and Alterac's "Hillsbrad" showed faded over Hillsbrad's own map (#589, #548). English clients
+  now draw the same name masks as Portuguese ones, which take in the English names too.
+
 ## v0.8.16 (2026-12-03)
 
 ### New

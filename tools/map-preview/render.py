@@ -81,11 +81,18 @@ def rect(mapid):
 # OPENMAP_WOW: the game's folder (World of Warcraft); its own files are read there first
 # (tools/casc), wago.tools only for what the install doesn't have
 WOW = os.environ.get("OPENMAP_WOW")
-# OPENMAP_LOCALE: the client language whose art is read (tools/casc, from an install of that language:
-# wago.tools's files are enUS) and whose zone tiles --bake-zones writes (MapZones/<locale>/, Stitch.lua's
+# OPENMAP_LOCALE: the client language whose art is read (tools/casc, from an install of that language, or
+# wago.tools's copy in that language) and whose zone tiles --bake-zones writes (MapZones/<locale>/, Stitch.lua's
 # Baked.lettered); enUS's are MapZones/ itself
 LOCALE = os.environ.get("OPENMAP_LOCALE", "enUS")
 ENGLISH = LOCALE[:2] == "en"
+def letters_set():
+    """the language whose letters.py set the client draws: an English client's, Letters.lua's MapLetterEnglish"""
+    if not ENGLISH: return LOCALE
+    p_ = os.path.join(WM, "Letters.lua")
+    m_ = os.path.exists(p_) and re.search(r'^ns\.MapLetterEnglish = "(\w+)"', open(p_, encoding="utf-8").read(), re.M)
+    return m_.group(1) if m_ else "enUS"   # (no set of that name: the plain masks)
+LETTERS = letters_set()
 BANNER_LOCALES = {"ptBR"}                         # (Stitch.lua's S.BANNER_LOCALES: banners over the city checked in game)
 BANNER_OVER = ENGLISH or LOCALE in BANNER_LOCALES
 ZONES_DIR = os.path.join(TEXDIR, "MapZones") if ENGLISH else os.path.join(TEXDIR, "MapZones", LOCALE)
@@ -106,9 +113,8 @@ def local(fid, p):
 def fetch(fid):
     p = os.path.join(cache, "%d.blp" % fid)
     if (not os.path.exists(p) or os.path.getsize(p) == 0) and not local(fid, p):
-        if not ENGLISH:
-            print("not in the install, fetched from wago.tools (enUS):", fid, flush=True)
-        url = "https://wago.tools/api/casc/%d?download&version=%s" % (fid, BUILD)
+        # (wago.tools serves a language's own copy of a file with &locale=, the English one without)
+        url = "https://wago.tools/api/casc/%d?download&version=%s%s" % (fid, BUILD, "" if ENGLISH else "&locale=" + LOCALE)
         req = urllib.request.Request(url, headers={"User-Agent": "openmap-tools/1"})
         for attempt in range(3):
             try:
@@ -306,14 +312,14 @@ TERR_OWN = False                # (gapfill.py: each zone through its own territo
 def terr(m):
     if TERR_OWN: return terr_own(m)
     k = ("terr", m["id"])
-    if k not in _cache:   # (another language's, less its names round the zone's land, where it has one: letters.py)
-        own = None if ENGLISH else mask("MapTerritory/%s/%d" % (LOCALE, m["id"]))
+    if k not in _cache:   # (the client language's, less its names round the zone's land, where it has one: letters.py)
+        own = mask("MapTerritory/%s/%d" % (LETTERS, m["id"]))
         _cache[k] = own if own is not None else mask("MapTerritory/%d" % m["id"])
     return _cache[k]
 
 def land_mask(id_):
-    """MapZoneLand: another language's, less its names round the zone's land, where it has one (letters.py)"""
-    own = None if ENGLISH else mask("MapZoneLand/%s/%d" % (LOCALE, id_))
+    """MapZoneLand: the client language's, less its names round the zone's land, where it has one (letters.py)"""
+    own = mask("MapZoneLand/%s/%d" % (LETTERS, id_))
     return own if own is not None else mask("MapZoneLand/%d" % id_)
 
 def core(m):
@@ -762,8 +768,8 @@ def render(cu, cv, zoom, path):
     if USE_CORE and not USE_BAKED:
         for m in zones:                                   # every zone's interior again, over its neighbours' halos
             if has_over[m["id"]]: place(m, over_shown, over_edge(m) * core(m), alpha=d)
-        for m in zones:                                   # another language's names a neighbour would cover, over them (letters.py)
-            lm = None if ENGLISH else mask("MapLetters/%s/%d" % (LOCALE, m["id"]))
+        for m in zones:                                   # the client language's names a neighbour would cover, over them (letters.py)
+            lm = mask("MapLetters/%s/%d" % (LETTERS, m["id"]))
             if has_over[m["id"]] and lm is not None: place(m, over_shown, lm, alpha=d)   # (whole: not faded at its frame)
     if UNEXPLORED_SIM and not UNEXPLORED_HIDE and not ZONES_ONLY:   # a zone you've been to: each piece's art again, the unexplored
         for m in zones:                                   # darkened, the explored over them (Stitch.lua's Shade.Pieces)
@@ -968,8 +974,8 @@ def over_edge(m, fresh=False):
     k = ("oedge", m["id"])
     if k not in _cache:
         p_ = os.path.join(TEXDIR, "MapEdge", "%d.tga" % m["id"])
-        own_ = os.path.join(TEXDIR, "MapEdge", LOCALE, "%d.tga" % m["id"])
-        if not ENGLISH and os.path.exists(own_) and not fresh: p_ = own_   # (less that language's names: letters.py)
+        own_ = os.path.join(TEXDIR, "MapEdge", LETTERS, "%d.tga" % m["id"])
+        if os.path.exists(own_) and not fresh: p_ = own_   # (less that language's names: letters.py)
         if os.path.exists(p_) and not fresh:
             _cache[k] = np.asarray(Image.open(p_).convert("RGBA").getchannel("A").resize((1002, 668), Image.BILINEAR)).astype(np.float32) / 255
             return _cache[k]
@@ -1661,8 +1667,8 @@ def bake_tiles(px, out_dir, keep=None):
     for m in live:                                       # (coreRoot: the interiors, graded zones only)
         if grade.get(m["id"]) and os.path.exists(os.path.join(TEXDIR, "MapCore", "%d.tga" % m["id"])):
             layers.append((m["rect"], lambda m=m: over(m), lambda m=m: edge_of(m) * core(m), None, BAKE_DESAT))
-    for m in ([] if ENGLISH else live):                  # (another language's names a neighbour would cover: letters.py)
-        lm = mask("MapLetters/%s/%d" % (LOCALE, m["id"]))
+    for m in live:                                       # (the client language's names a neighbour would cover: letters.py)
+        lm = mask("MapLetters/%s/%d" % (LETTERS, m["id"]))
         if lm is not None:
             layers.append((m["rect"], lambda m=m: over(m), lambda lm=lm: lm, None, BAKE_DESAT))
     os.makedirs(out_dir, exist_ok=True)
