@@ -471,6 +471,8 @@
  "Friends and guild": "Друзья и гильдия",
  "Share where you are": "Делиться местоположением",
  "Your guild, and your friends who use OpenMap, see you as a dot where you stand on their map, sent every few seconds while you move. Never from inside a dungeon, raid or battleground. Off, they see only your zone, as the friends list and guild roster show it.": "Ваша гильдия и друзья, которые пользуются OpenMap, видят вас точкой на своей карте; она обновляется каждые несколько секунд, пока вы двигаетесь. Никогда изнутри подземелий, рейдов и полей боя. Если выключено, видна только ваша зона, как в списке друзей и списке гильдии.",
+ "Guild too while appearing offline": "Гильдии и в режиме «Невидимый»",
+ "With Battle.net's Appear Offline on, your guild still sees you as a dot where you stand: it sees you online anyway. Your friends get nothing, as before. Off, nobody does.": "Если в Battle.net включён режим «Невидимый», гильдия по-прежнему видит вас точкой на своей карте: она и так видит вас в сети. Друзья, как и раньше, ничего не получают. Если выключено, не получает никто.",
  "Friend": "Друг",
  "Updated %d s ago": "Обновлено: %d с назад",
  "Your guild and friends see you": "Вас видят гильдия и друзья",

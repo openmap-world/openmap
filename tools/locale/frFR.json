@@ -471,6 +471,8 @@
  "Friends and guild": "Amis et guilde",
  "Share where you are": "Partager votre position",
  "Your guild, and your friends who use OpenMap, see you as a dot where you stand on their map, sent every few seconds while you move. Never from inside a dungeon, raid or battleground. Off, they see only your zone, as the friends list and guild roster show it.": "Votre guilde et vos amis qui utilisent OpenMap vous voient comme un point sur leur carte, mis à jour toutes les quelques secondes quand vous vous déplacez. Jamais depuis un donjon, un raid ou un champ de bataille. Désactivé, ils ne voient que votre zone, comme la montrent la liste d'amis et la liste de guilde.",
+ "Guild too while appearing offline": "Guilde aussi en apparaissant hors-ligne",
+ "With Battle.net's Appear Offline on, your guild still sees you as a dot where you stand: it sees you online anyway. Your friends get nothing, as before. Off, nobody does.": "Avec « Apparaître hors-ligne » de Battle.net activé, votre guilde vous voit toujours comme un point sur sa carte : elle vous voit en ligne de toute façon. Vos amis ne reçoivent rien, comme avant. Désactivé, personne ne reçoit rien.",
  "Friend": "Ami",
  "Updated %d s ago": "Mis à jour il y a %d s",
  "Your guild and friends see you": "Votre guilde et vos amis vous voient",

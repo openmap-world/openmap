@@ -471,6 +471,8 @@
  "Friends and guild": "好友和公会",
  "Share where you are": "共享你的位置",
  "Your guild, and your friends who use OpenMap, see you as a dot where you stand on their map, sent every few seconds while you move. Never from inside a dungeon, raid or battleground. Off, they see only your zone, as the friends list and guild roster show it.": "你的公会和使用OpenMap的好友会在他们的地图上看到你的圆点，移动时每隔几秒更新一次。在地下城、团队副本或战场内绝不发送。关闭时，他们只能看到你所在的区域，与好友列表和公会名单一致。",
+ "Guild too while appearing offline": "隐身时仍向公会共享",
+ "With Battle.net's Appear Offline on, your guild still sees you as a dot where you stand: it sees you online anyway. Your friends get nothing, as before. Off, nobody does.": "开启Battle.net的“隐身”时，公会成员仍能在地图上看到代表你位置的点：他们本来就能看到你在线。好友和以前一样收不到任何信息。关闭时，谁都收不到。",
  "Friend": "好友",
  "Updated %d s ago": "%d秒前更新",
  "Your guild and friends see you": "公会和好友可以看到你",

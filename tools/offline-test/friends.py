@@ -773,5 +773,45 @@ class FriendsTests(unittest.TestCase):
         self.run_(2)
         self.assertEqual(self.lua.eval("Sent('GUILD', 'L1')"), 1)
 
+    # -- ... and with "Guild too while appearing offline" (#506): your guild sees you online anyway
+
+    def test_appearing_offline_guild_too_sends_to_the_guild_alone(self):
+        self.appear_offline(True)
+        self.lua.execute("mod.db.friendsShare = true mod.db.friendsShareOffline = true mod.RefreshFriends()")
+        self.lua.execute("Fire('CHAT_MSG_ADDON', 'OpenMapLoc', 'H2', 'WHISPER', 'Pal')")
+        self.lua.execute("Fire('CHAT_MSG_ADDON', 'OpenMapLoc', 'H1', 'WHISPER', 'Pal')")
+        self.run_(30)
+        self.assertEqual(self.lua.eval("Sent('GUILD', 'L1')"), 1)
+        self.assertEqual(self.lua.eval("Sent('WHISPER', 'L1')"), 0)
+        self.assertEqual(self.lua.eval("Sent('WHISPER', 'H1')"), 0)   # (friends still hear nothing, not even a hello)
+        self.assertEqual(self.lua.eval("Sent('WHISPER', 'H2')"), 0)
+
+    def test_going_offline_guild_too_tells_friends_goodbye_and_back(self):
+        self.appear_offline(False)
+        self.lua.execute("mod.db.friendsShare = true mod.db.friendsShareOffline = true mod.RefreshFriends()")
+        self.run_(8)
+        self.lua.execute("Fire('CHAT_MSG_ADDON', 'OpenMapLoc', 'H2', 'WHISPER', 'Pal')")
+        self.lua.execute("here = { 1429, 0.7, 0.5 }")
+        self.run_(12)
+        self.assertEqual(self.lua.eval("Sent('WHISPER', 'L1', 'Pal')"), 1)
+        guild = self.lua.eval("Sent('GUILD', 'L1')")
+        self.lua.execute("appearOff = true")
+        self.run_(8)
+        self.lua.execute("here = { 1429, 0.8, 0.5 }")
+        self.run_(12)
+        self.assertEqual(self.lua.eval("Sent('WHISPER', 'L0', 'Pal')"), 1)   # (Pal stops showing you)
+        self.assertEqual(self.lua.eval("Sent('WHISPER', 'L1', 'Pal')"), 1)
+        self.assertEqual(self.lua.eval("Sent('GUILD', 'L0')"), 0)            # (the guild never does)
+        self.assertGreater(self.lua.eval("Sent('GUILD', 'L1')"), guild)
+        self.lua.execute("appearOff = false")
+        self.run_(8)
+        self.assertEqual(self.lua.eval("Sent('WHISPER', 'L1', 'Pal')"), 2)   # (back online: Pal has you again at once)
+
+    def test_appearing_offline_guild_too_off_without_share(self):
+        self.appear_offline(True)
+        self.lua.execute("mod.db.friendsShareOffline = true mod.RefreshFriends()")
+        self.run_(30)
+        self.assertEqual(self.lua.eval("Sent('GUILD')"), 0)
+
 if __name__ == "__main__":
     unittest.main()

@@ -28,6 +28,7 @@ end
 mod.defaults.friends = true         -- friends on the map
 mod.defaults.guild = true           -- guild members on the map
 mod.defaults.friendsShare = false   -- your place sent to your guild and your friends who use OpenMap
+mod.defaults.friendsShareOffline = false   -- ... and to your guild alone while appearing offline (#506)
 
 local PREFIX = "OpenMapLoc"         -- (its own: the game holds back a burst per prefix, Pins.lua's apart)
 local TICK = 2                      -- seconds between looks at where you are
@@ -55,6 +56,7 @@ local dirty = false
 local zoneByName, classByName, realm
 local last = { at = -math.huge }    -- your place as last sent: map, x, y, at, text
 local sharing = false               -- (a place sent since sharing began: they're told when it stops)
+local toFriends = false             -- (while sharing: your friends have your place too, not your guild alone)
 local guildVersion = false          -- (the guild told this copy's version, with the first place shared)
 
 -- whether one of OpenMap's maps is the one on screen: its usual map, or, with the game's Gamepad UI, its
@@ -224,7 +226,8 @@ end
 --------------------------------------------------------------------------------
 
 -- Battle.net's Appear Offline on: your friends are told you're offline, so nothing of OpenMap's tells them
--- otherwise, your place least of all (#395). Read from your own account's info (C_BattleNet), checked a
+-- otherwise, your place least of all (#395); your guild sees you online anyway, so it can still have your
+-- place with friendsShareOffline on (#506). Read from your own account's info (C_BattleNet), checked a
 -- few times a minute at most; false where the client can't say
 local appearOffline = { at = -math.huge, on = false }
 local function AppearOffline()
@@ -260,8 +263,9 @@ sender:SetScript("OnUpdate", function(self, elapsed)
 	wait = SEND_GAP
 	-- (your place never leaves with Share where you are off, whatever was queued before it was turned off: #277)
 	if m.text:sub(1, 2) == "L1" and not mod.db.friendsShare then return end
-	-- (appearing offline: only the goodbye goes, so they stop showing where you were)
-	if AppearOffline() and m.text ~= "L0" then return end
+	-- (appearing offline: only the goodbye goes, so they stop showing where you were; to the guild too
+	-- with friendsShareOffline on)
+	if AppearOffline() and m.text ~= "L0" and not (m.channel == "GUILD" and mod.db.friendsShareOffline) then return end
 	if m.bn then
 		if BNSendGameData then pcall(BNSendGameData, m.bn, PREFIX, m.text) end
 	elseif C_ChatInfo and C_ChatInfo.SendAddonMessage then
@@ -290,10 +294,12 @@ local function WithVersion(kind)
 	return ("%s\t%s\t%s"):format(kind, version, client)
 end
 
--- to your guild and every friend online who uses OpenMap (a friend in your guild has it from the guild's)
-local function Broadcast(text)
+-- to your guild and every friend online who uses OpenMap (a friend in your guild has it from the guild's);
+-- only "guild" or "friends": to those alone
+local function Broadcast(text, only)
 	local guild = IsInGuild()
-	if guild then Send("GUILD", text, "GUILD") end
+	if guild and only ~= "friends" then Send("GUILD", text, "GUILD") end
+	if only == "guild" then return end
 	for full in pairs(known) do
 		if friends[full] and not (guild and roster[full] and roster[full].guild) then ToFriend(full, text) end
 	end
@@ -313,9 +319,17 @@ local function Here()
 end
 
 local function Tick()
-	if not mod.db.friendsShare or AppearOffline() then
+	local offline = AppearOffline()
+	local guildOnly = (offline and mod.db.friendsShareOffline and IsInGuild()) and true or false
+	if not mod.db.friendsShare or (offline and not guildOnly) then
 		if sharing then sharing = false last.at, last.text = -math.huge, nil Broadcast("L0") end
 		return
+	end
+	-- (appearing offline while sharing, to your guild alone: your friends are told to stop showing you;
+	-- back online, they have your place at once)
+	if sharing and toFriends == guildOnly then
+		if toFriends then Broadcast("L0", "friends") end
+		toFriends, last.at = not guildOnly, -math.huge
 	end
 	local m, x, y = Here()
 	if not m then
@@ -329,8 +343,8 @@ local function Tick()
 	last.map, last.x, last.y, last.at = m, x, y, GetTime()
 	last.text = ("L1\t%d\t%.4f\t%.4f\t%s\t%d"):format(m, x, y, type(class) == "string" and class or "",
 		tonumber(Safe.Value(UnitLevel("player"))) or 0)
-	sharing = true
-	Broadcast(last.text)
+	sharing, toFriends = true, not guildOnly
+	Broadcast(last.text, guildOnly and "guild" or nil)
 	if not guildVersion and IsInGuild() and mod.VersionFields and mod.VersionFields() then
 		guildVersion = true
 		Send("GUILD\tV1", WithVersion("V1"), "GUILD")
@@ -789,4 +803,7 @@ function mod:FriendsOptions(opts, get, set, off)
 		desc = L["When a friend, guild member or group member has a newer OpenMap, a line in chat says so, once a session. Your version goes only in messages OpenMap already sends them. Off, nothing is said and your version isn't sent."] }
 	opts.friendsShare = { type = "toggle", name = L["Share where you are"], order = 35.6, get = get, set = set, disabled = off,
 		desc = L["Your guild, and your friends who use OpenMap, see you as a dot where you stand on their map, sent every few seconds while you move. Never from inside a dungeon, raid or battleground. Off, they see only your zone, as the friends list and guild roster show it."] }
+	opts.friendsShareOffline = { type = "toggle", name = L["Guild too while appearing offline"], order = 35.61, get = get, set = set,
+		disabled = function() return off() or not mod.db.friendsShare end,
+		desc = L["With Battle.net's Appear Offline on, your guild still sees you as a dot where you stand: it sees you online anyway. Your friends get nothing, as before. Off, nobody does."] }
 end

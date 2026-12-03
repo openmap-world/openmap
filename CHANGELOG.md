@@ -1,5 +1,14 @@
 # OpenMap changelog
 
+## Unreleased
+
+### New
+
+- **Your guild can still see you while you appear offline**: a new option under Share where you are,
+  Guild too while appearing offline (off unless turned on). With Battle.net's Appear Offline on, your place
+  still goes to your guild, who see you online anyway; your friends get nothing, as before, and are told to
+  stop showing where you were (#506).
+
 ## v0.8.16 (2026-12-03)
 
 ### New

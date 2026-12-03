@@ -471,6 +471,8 @@
  "Friends and guild": "친구 및 길드",
  "Share where you are": "내 위치 공유",
  "Your guild, and your friends who use OpenMap, see you as a dot where you stand on their map, sent every few seconds while you move. Never from inside a dungeon, raid or battleground. Off, they see only your zone, as the friends list and guild roster show it.": "길드원과 OpenMap을 사용하는 친구들의 지도에 내 위치가 점으로 표시되며, 이동하는 동안 몇 초마다 갱신됩니다. 던전, 공격대, 전장 안에서는 절대 보내지 않습니다. 끄면 친구 목록과 길드 목록에 나오는 대로 지역만 보입니다.",
+ "Guild too while appearing offline": "오프라인으로 표시 중에도 길드에 공유",
+ "With Battle.net's Appear Offline on, your guild still sees you as a dot where you stand: it sees you online anyway. Your friends get nothing, as before. Off, nobody does.": "Battle.net의 '오프라인으로 표시'를 켜도 길드원은 지도에서 내 위치를 계속 점으로 봅니다. 길드원에게는 어차피 접속 중으로 보이기 때문입니다. 친구에게는 이전처럼 아무것도 보내지 않습니다. 끄면 아무에게도 보내지 않습니다.",
  "Friend": "친구",
  "Updated %d s ago": "%d초 전 갱신",
  "Your guild and friends see you": "길드원과 친구에게 보임",
