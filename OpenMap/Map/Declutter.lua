@@ -286,6 +286,17 @@ do  -- (a pin moved into another cell: its new cell; MovePin returns nothing, so
 end
 After("RemovePin")
 After("ClearPinSet")
-After("SetPinSetOn")
+do
+	local orig = S.SetPinSetOn
+	if type(orig) == "function" then
+		S.SetPinSetOn = function(...)
+			local a, b, c, d = orig(...)
+			driver:Hide()
+			local ok, err = pcall(Pass)
+			if not ok then geterrorhandler()(err) end
+			return a, b, c, d
+		end
+	end
+end
 After("SetIconScale")
 if WorldMapFrame then WorldMapFrame:HookScript("OnShow", Dirty) end
