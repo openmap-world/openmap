@@ -1,5 +1,13 @@
 # OpenMap changelog
 
+## Unreleased
+
+### New
+
+- **For other addons** (API version 7, docs/api.md): `OpenMapAPI.ApplyZoneMask(texture, uiMapID [, region])`
+  puts the mask OpenMap fades a zone's overlay pieces with on a texture of another addon, so a zone highlight
+  drawn from those pieces ends at the zone's own edge, not at the pieces' rectangles (#405). By DocCr0c.
+
 ## v0.8.16 (2026-12-03)
 
 ### New

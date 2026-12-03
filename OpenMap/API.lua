@@ -21,7 +21,7 @@ local _, ns = ...
 local S = ns.MapStitch
 local mod = ns:GetModule("worldmap")
 
-local API = { major = 1, version = 6 }
+local API = { major = 1, version = 7 }
 OpenMapAPI = API
 
 local CBH = LibStub and LibStub("CallbackHandler-1.0", true)
@@ -171,6 +171,38 @@ end
 
 -- (version 6) whether any addon holds the window now
 function API.IsWindowHeld() return mod.WindowHeld and mod.WindowHeld() or false end
+
+-- (version 7) a zone's own frame as a mask on a texture of yours (#405): the mask OpenMap fades the zone's
+-- overlay pieces with at its edge, so a highlight drawn from them ends where the zone's art does, not at the
+-- pieces' rectangles. `region` lies over the zone's whole map art (its 0..1), and defaults to the texture's
+-- parent; the mask is made on that parent, once for each region and zone. A texture keeps one zone's mask:
+-- another zone's takes its place. Returns the mask, or nil
+local zoneMasks = setmetatable({}, { __mode = "k" })   -- parent -> region -> uiMapID -> mask
+local maskOf = setmetatable({}, { __mode = "k" })      -- texture -> the zone mask on it
+function API.ApplyZoneMask(texture, uiMapID, region)
+	if type(texture) ~= "table" or type(uiMapID) ~= "number" or not texture.AddMaskTexture then return end
+	if not (S.ZoneEdgeFile and S.Rect(uiMapID) and S.ArtSize(uiMapID)) then return end
+	local parent = texture:GetParent()
+	region = region or parent
+	if type(parent) ~= "table" or not parent.CreateMaskTexture or type(region) ~= "table" then return end
+	local byRegion = zoneMasks[parent] or setmetatable({}, { __mode = "k" })
+	zoneMasks[parent] = byRegion
+	local byMap = byRegion[region] or {}
+	byRegion[region] = byMap
+	local mask = byMap[uiMapID]
+	if not mask then
+		mask = parent:CreateMaskTexture()
+		mask:SetTexture(S.ZoneEdgeFile(uiMapID), "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+		mask:SetAllPoints(region)
+		byMap[uiMapID] = mask
+	end
+	local was = maskOf[texture]
+	if was == mask then return mask end
+	if was and texture.RemoveMaskTexture then texture:RemoveMaskTexture(was) end
+	texture:AddMaskTexture(mask)
+	maskOf[texture] = mask
+	return mask
+end
 
 -- for Panel.lua: the toggles, as its checklist's rows (each tab's under its section's heading)
 function mod.ExtraMenuRows(row)

@@ -59,6 +59,23 @@ Recompute on `OpenMap_ViewChanged` or the map's own changes, as for any canvas f
 fixed frame level on the canvas needs to be above OpenMap's art, which `OM.ArtTopLevel()` (version 2)
 gives: Questie's icons, made from level 2015, are under it, and OpenMap lifts them itself.
 
+### A zone's own edge on a highlight of yours
+
+(version 7) On WoW Forever a zone's exploration overlays (`C_MapExplorationInfo.GetExploredMapTextures`)
+are OpenMap's painted pieces of it. Their art doesn't fade at the pieces' rectangles: OpenMap fades
+them at the zone's own frame with a mask. A highlight drawn from those pieces can use the same mask:
+
+```lua
+-- tex: one of your highlight's textures; frame: a frame of yours laid over the zone's whole map art
+local mask = OM.ApplyZoneMask(tex, uiMapID, frame)
+```
+
+`region` (the third argument) has to lie over the zone's whole map art, its 0..1 (on Blizzard's map
+showing that zone, the canvas itself). It defaults to the texture's parent. The mask is made on the
+texture's parent, once for each region and zone, so every texture of a highlight shares it. A texture
+keeps one zone's mask: applying another zone's takes the old one off. Returns the mask, or nil when the
+zone isn't part of the stitched world or the map hasn't been built yet.
+
 ## Callbacks
 
 CallbackHandler-1.0: `OM.RegisterCallback(self, event, method)`, `OM.UnregisterCallback(self, event)`,

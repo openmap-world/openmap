@@ -556,14 +556,23 @@ end
 
 -- the zone's generated masks (MapBand, MapTerritory, MapCore) on `parent`; only
 -- colour-matched zones have them (and a client's territories without the rest: ns.MapTerritories)
-local function ZoneMask(parent, p, folder)
+-- (S.ZoneMaskFile: the file alone, or nil; a field, not a local: the file is at Lua's limit of 200)
+function S.ZoneMaskFile(mapID, folder)
 	-- (a territory or land less the names round the zone's land in the client's language, where it has one:
 	-- MapTerritory, MapZoneLand and MapEdge leave out the English ones, ns.MapLetterTerritories, letters.py)
 	local own = (folder == TERRITORY or folder == ZONELAND or folder == EDGE) and ns.MapLetterTerritories and ns.MapLetterTerritories[GetLocale()]
-	local path = (own and own[p.mapID] and folder .. GetLocale() .. "\\" or folder) .. p.mapID
-	if ns.MapGrade and ns.MapGrade[p.mapID] then return Feather(parent, p, path) end
-	if folder == TERRITORY and ns.MapTerritories and ns.MapTerritories[p.mapID] then return Feather(parent, p, path) end
+	local path = (own and own[mapID] and folder .. GetLocale() .. "\\" or folder) .. mapID
+	if ns.MapGrade and ns.MapGrade[mapID] then return path end
+	if folder == TERRITORY and ns.MapTerritories and ns.MapTerritories[mapID] then return path end
 end
+local function ZoneMask(parent, p, folder)
+	local path = S.ZoneMaskFile(p.mapID, folder)
+	if path then return Feather(parent, p, path) end
+end
+
+-- the mask that keeps a zone's overlay pieces inside its own frame (PlaceOverlays: the zone's measured
+-- edge, or a thin feather where it has none), over its whole map art; for other addons (API.ApplyZoneMask)
+function S.ZoneEdgeFile(mapID) return S.ZoneMaskFile(mapID, EDGE) or FEATHER_THIN end
 
 -- a zone's names in another language that a neighbour's own land would cover (ns.MapLetters,
 -- tools/map-preview/letters.py: the masks were made round the English names, and longer ones went under

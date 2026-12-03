@@ -65,6 +65,7 @@ AI coding agents: read [AGENTS.md](../AGENTS.md) too.
    python -P tools/offline-test/quests.py   # your quests' icons: on the usual map and in the controller view (PadView.lua)
    python -P tools/offline-test/showing.py  # OpenMapAPI.Showing: which of OpenMap's maps is on screen, who's told and when
    python -P tools/offline-test/padshowing.py  # ... and on the controller view, as it comes and goes
+   python -P tools/offline-test/zonemask.py    # OpenMapAPI.ApplyZoneMask: a zone's own edge as a mask on another addon's texture
    ```
    `lint.py` catches single backslashes in texture paths, decimal escapes (`"Map\947"` is
    a load error that takes the whole file down), calls to functions that don't exist, and
