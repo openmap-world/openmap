@@ -1,5 +1,13 @@
 # OpenMap changelog
 
+## Unreleased
+
+### New
+
+- **Only your professions' trainers**: "Only your professions", under "Profession trainers" in the map's
+  menu, shows the ticked professions' trainers only for the professions this character has, and a
+  profession's trainers come once you learn it. Off by default (#44). By DocCr0c.
+
 ## v0.8.16 (2026-12-03)
 
 ### New

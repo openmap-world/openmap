@@ -635,5 +635,6 @@
  "Hearthstone": "Ruhestein",
  "Hearthstone bound to %s.": "Ruhestein gebunden an: %s.",
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Ruhestein gebunden an: %s. Die Position ist unbekannt. Legt dort mit aktiviertem OpenMap erneut Euren Heimatort fest, um sie zu speichern.",
- "Your hearthstone's bind location is unavailable.": "Der Bindungsort Eures Ruhesteins ist nicht verfügbar."
+ "Your hearthstone's bind location is unavailable.": "Der Bindungsort Eures Ruhesteins ist nicht verfügbar.",
+ "Only your professions": "Nur Eure Berufe"
 }

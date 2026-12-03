@@ -360,6 +360,7 @@ L["Once the map stops moving, it loads the zone or continent you're looking at: 
 L["Only for this character"] = "이 캐릭터에만 적용"
 L["Only places you've found"] = "발견한 장소만"
 L["Only your guild and friends, never from a dungeon, raid or battleground. OpenMap's menu: More, Sharing."] = "길드원과 친구에게만, 던전, 공격대, 전장 안에서는 절대 보내지 않습니다. OpenMap 메뉴: 기타, 공유."
+L["Only your professions"] = "내 전문 기술만"
 L["Open NeedRoll"] = "NeedRoll 열기"
 L["Open OpenMap's settings"] = "OpenMap 설정 열기"
 L["Open a dungeon's map first: /openmap bosses places its bosses on it."] = "먼저 던전 지도를 여세요. 그다음 /openmap bosses 명령으로 우두머리를 배치합니다."

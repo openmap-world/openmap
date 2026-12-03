@@ -635,5 +635,6 @@
  "Hearthstone": "Камень возвращения",
  "Hearthstone bound to %s.": "Камень возвращения привязан: %s.",
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Камень возвращения привязан: %s. Место неизвестно. Привяжите его там снова с включённым OpenMap, чтобы его запомнить.",
- "Your hearthstone's bind location is unavailable.": "Место привязки камня возвращения недоступно."
+ "Your hearthstone's bind location is unavailable.": "Место привязки камня возвращения недоступно.",
+ "Only your professions": "Только ваши профессии"
 }

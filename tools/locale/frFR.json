@@ -635,5 +635,6 @@
  "Hearthstone": "Pierre de foyer",
  "Hearthstone bound to %s.": "Pierre de foyer liée à : %s.",
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Pierre de foyer liée à : %s. Position inconnue. Liez-la de nouveau là-bas avec OpenMap activé pour l'enregistrer.",
- "Your hearthstone's bind location is unavailable.": "L'emplacement de votre pierre de foyer n'est pas disponible."
+ "Your hearthstone's bind location is unavailable.": "L'emplacement de votre pierre de foyer n'est pas disponible.",
+ "Only your professions": "Seulement vos métiers"
 }

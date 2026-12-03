@@ -360,6 +360,7 @@ L["Once the map stops moving, it loads the zone or continent you're looking at: 
 L["Only for this character"] = "Nur für diesen Charakter"
 L["Only places you've found"] = "Nur entdeckte Orte"
 L["Only your guild and friends, never from a dungeon, raid or battleground. OpenMap's menu: More, Sharing."] = "Nur Eure Gilde und Freunde, nie aus Dungeons, Schlachtzügen oder Schlachtfeldern. OpenMap-Menü: Mehr, Teilen."
+L["Only your professions"] = "Nur Eure Berufe"
 L["Open NeedRoll"] = "NeedRoll öffnen"
 L["Open OpenMap's settings"] = "OpenMap-Optionen öffnen"
 L["Open a dungeon's map first: /openmap bosses places its bosses on it."] = "Öffnet zuerst die Karte eines Dungeons: /openmap bosses setzt seine Bosse darauf."

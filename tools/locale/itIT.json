@@ -635,5 +635,6 @@
  "Hearthstone": "Pietra del Ritorno",
  "Hearthstone bound to %s.": "Pietra del Ritorno vincolata a: %s.",
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Pietra del Ritorno vincolata a: %s. Posizione sconosciuta. Vincolala di nuovo lì con OpenMap attivo per registrarla.",
- "Your hearthstone's bind location is unavailable.": "La posizione della tua Pietra del Ritorno non è disponibile."
+ "Your hearthstone's bind location is unavailable.": "La posizione della tua Pietra del Ritorno non è disponibile.",
+ "Only your professions": "Solo le tue professioni"
 }

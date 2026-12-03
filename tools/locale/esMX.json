@@ -635,5 +635,6 @@
  "Hearthstone": "Piedra de hogar",
  "Hearthstone bound to %s.": "Piedra de hogar vinculada a: %s.",
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Piedra de hogar vinculada a: %s. Posición desconocida. Vincúlala ahí de nuevo con OpenMap activado para guardarla.",
- "Your hearthstone's bind location is unavailable.": "La ubicación de tu piedra de hogar no está disponible."
+ "Your hearthstone's bind location is unavailable.": "La ubicación de tu piedra de hogar no está disponible.",
+ "Only your professions": "Solo tus profesiones"
 }

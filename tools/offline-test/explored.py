@@ -343,6 +343,120 @@ class ServiceDiscoveryTests(unittest.TestCase):
         self.session("Retail").execute('Start() assert(Shown("vendor") and queries == 0)')
 
 
+class OwnProfessionTests(unittest.TestCase):
+    """"Only your professions" (#44): of the ticked professions' trainers, only those of the professions this
+    character has show, as the game reports its skills; learning one brings its trainers."""
+
+    def session(self, skills=True):
+        lua = LuaRuntime(unpack_returned_tuples=True)
+        stub = ADDON.parent / "tools" / "offline-test" / "stub.lua"
+        lua.execute(stub.read_text(encoding="utf-8"))
+        ns = lua.table(Client="Forever")
+        lua.execute((ADDON / "Core.lua").read_text(encoding="utf-8"), "OpenMap", ns)
+        lua.execute("""
+            local ns, skills = ...
+            local mod = ns:NewModule("worldmap")
+            module = mod
+            ns.MapStitch = {}
+            local S = ns.MapStitch
+            sets, ranks = {}, { [171] = 0, [186] = 75 }      -- (Alchemy unlearned, Mining 75)
+            function S.IsBuilt() return true end
+            function S.Rect(id) if id == 1429 then return .1, .2, .3, .4 end end
+            function S.PinSet(key)
+                sets[key] = sets[key] or { pins = {}, on = true }
+                return sets[key]
+            end
+            function S.GetPinSet(key) return sets[key] end
+            function S.SetPinSetOn(set, on) set.on = not not on end
+            function S.ClearPinSet(set) set.pins = {} end
+            function S.AddPin(set, u, v, look, data)
+                local pin = CreateFrame("Frame")
+                pin.data = data
+                set.pins[#set.pins + 1] = pin
+                return pin
+            end
+            if skills then
+                C_SkillInfo = { GetSkillLineInfoByID = function(id)
+                    if ranks[id] then return { name = "skill " .. id, rank = ranks[id] } end
+                end }
+            else
+                C_SkillInfo = false
+            end
+            function UnitFactionGroup() return "Alliance" end
+            local npc = {
+                { name = "Alchemist", subName = "Expert Alchemist", npcFlags = 16, friendlyToFaction = "A", spawns = { [12] = { { 40, 50 } } } },
+                { name = "Miner", subName = "Journeyman Miner", npcFlags = 16, friendlyToFaction = "A", spawns = { [12] = { { 60, 50 } } } },
+                { name = "Banker", npcFlags = 2, friendlyToFaction = "A", spawns = { [12] = { { 70, 50 } } } },
+            }
+            provider = {
+                db = { NPCPointers = npc, npcFlags = { TRAINER = 16, BANKER = 2 },
+                    QueryNPCSingle = function(id, field) return npc[id][field] end },
+                zones = { GetUiMapIdByAreaId = function(_, id) if id == 12 then return 1429 end end },
+            }
+            function Start(own)
+                ns:InitDB()
+                local tf = mod.db.townsfolk
+                tf.prof_alchemy, tf.prof_mining, tf.banker, tf.myProfs = true, true, true, own
+                mod.SetTownsfolkProvider(provider)
+                RunTimers(0)
+            end
+            function Own(on)
+                mod.db.townsfolk.myProfs = on
+                mod:RefreshTownsfolk()
+                RunTimers(0)
+            end
+            function Shown(kind)
+                local set = sets["tf_" .. kind]
+                return set ~= nil and set.on and #set.pins > 0
+            end
+        """, ns, skills)
+        lua.execute((ADDON / "Map" / "Townsfolk.lua").read_text(encoding="utf-8"), "OpenMap", ns)
+        return lua
+
+    def test_off_by_default_shows_every_ticked_profession(self):
+        lua = self.session()
+        lua.execute("""
+            Start(nil)
+            assert(Shown("prof_alchemy") and Shown("prof_mining") and Shown("banker"))
+            assert(#ERRORS == 0, ERRORS[1])
+        """)
+        self.assertFalse(lua.eval("module.defaults.townsfolk.myProfs"))
+
+    def test_only_learned_professions_and_toggle(self):
+        self.session().execute("""
+            Start(true)
+            assert(Shown("prof_mining") and Shown("banker"))
+            assert(not Shown("prof_alchemy"))
+            Own(false)
+            assert(Shown("prof_alchemy") and Shown("prof_mining"))
+            Own(true)
+            assert(not Shown("prof_alchemy") and Shown("prof_mining"))
+            assert(#ERRORS == 0, ERRORS[1])
+        """)
+
+    def test_learning_a_profession_brings_its_trainers(self):
+        self.session().execute("""
+            Start(true)
+            assert(not Shown("prof_alchemy"))
+            ranks[171] = 1
+            FireEvent("SKILL_LINES_CHANGED")
+            RunTimers(0)
+            assert(Shown("prof_alchemy"))
+            ranks[186] = 0
+            FireEvent("SKILL_LINES_CHANGED")
+            RunTimers(0)
+            assert(not Shown("prof_mining"))
+            assert(#ERRORS == 0, ERRORS[1])
+        """)
+
+    def test_a_client_that_tells_nothing_filters_nothing(self):
+        self.session(skills=False).execute("""
+            Start(true)
+            assert(Shown("prof_alchemy") and Shown("prof_mining"))
+            assert(#ERRORS == 0, ERRORS[1])
+        """)
+
+
 class DimTilesTests(unittest.TestCase):
     """Darkened up close (Stitch.lua's Shade.Hide.Tiles): the shade drawn through each unexplored piece's
     own art (its alpha the shade's shape, soft-edged as at normal zoom: in rectangles it was hard-edged,

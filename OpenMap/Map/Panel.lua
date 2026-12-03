@@ -314,6 +314,9 @@ local function Rows()
 			if k.prof and not profHead then
 				profHead = true
 				rows[#rows + 1] = { L["Profession trainers"] }
+				-- (#44: the professions this character has, of the ones ticked below)
+				rows[#rows + 1] = row(L["Only your professions"], "townsfolk.myProfs", { texture = "Interface\\Minimap\\Tracking\\Profession" },
+					function() return db.townsfolk.myProfs end, function(v) db.townsfolk.myProfs = v mod:RefreshTownsfolk() end)
 			end
 			if not k.rare and k.key ~= "spirit" then rows[#rows + 1] = folk(k.name, k.key) end
 		end

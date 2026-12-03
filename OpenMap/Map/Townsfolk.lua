@@ -101,6 +101,44 @@ for _, k in ipairs(KINDS) do if k.key == "ammo" then k.look.glow = 0.7 end end
 local d = mod.defaults
 d.townsfolk = {}
 for _, k in ipairs(KINDS) do d.townsfolk[k.key] = false end
+d.townsfolk.myProfs = false     -- profession trainers only for the professions this character has (#44)
+
+-- each profession's skill line, to ask the game whether this character has it
+local PROF_SKILL = {
+	alchemy = 171, blacksmithing = 164, enchanting = 333, engineering = 202, herbalism = 182, leatherworking = 165,
+	mining = 186, skinning = 393, tailoring = 197, cooking = 185, fishing = 356, firstaid = 129,
+}
+-- the professions this character has, read again every few seconds at most and as its skills change;
+-- nil where the client tells nothing (then every ticked profession shows, as without the option)
+local known = { at = -10 }
+local function KnownProfessions()
+	local now = GetTime()
+	if now - known.at < 3 then return known.set end
+	known.at, known.set = now, nil
+	-- (each skill by its ID, as Extras.lua's Fishing: WoW Forever's C_SkillInfo; townsfolk are Forever's)
+	local byID = C_SkillInfo and C_SkillInfo.GetSkillLineInfoByID
+	if byID then
+		local set = {}
+		for prof, id in pairs(PROF_SKILL) do
+			local ok, info = pcall(byID, id)
+			if ok and type(info) == "table" and type(info.rank) == "number" and info.rank > 0 then set[prof] = true end
+		end
+		known.set = set
+	end
+	return known.set
+end
+
+-- whether a kind's icons show: ticked, and for a profession's trainers, one this character has
+-- when "Only your professions" is on
+local function KindOn(k)
+	local tf = mod.db.townsfolk
+	if not tf[k.key] then return false end
+	if k.prof and tf.myProfs then
+		local set = KnownProfessions()
+		if set and not set[k.prof] then return false end
+	end
+	return true
+end
 
 local built = {}                -- kind key -> true once its pins exist
 local building = false
@@ -242,7 +280,7 @@ function mod:SetupTownsfolk(worldMap)
 			if not worldMap:IsShown() or not FoundOnly() then return end
 			dirty = false
 			for _, k in ipairs(KINDS) do
-				local set = not k.rare and mod.db.townsfolk[k.key] and S.GetPinSet("tf_" .. k.key)
+				local set = not k.rare and KindOn(k) and S.GetPinSet("tf_" .. k.key)
 				if set then RefreshServices(set, true) end
 			end
 		end)
@@ -444,7 +482,7 @@ function mod:RefreshTownsfolk()
 	local todo = {}
 	local onlyFound = FoundOnly()
 	for _, k in ipairs(KINDS) do
-		local on = self.db.townsfolk[k.key]
+		local on = KindOn(k)
 		if on and not built[k.key] then todo[#todo + 1] = k end
 		local set = S.GetPinSet("tf_" .. k.key)
 		if set then
@@ -484,3 +522,10 @@ function mod:RefreshTownsfolk()
 		self:RefreshTownsfolk()
 	end)
 end
+
+-- a profession learned or dropped: its trainers come or go, with "Only your professions" on
+local skills = {}
+ns.RegisterEvent(skills, "SKILL_LINES_CHANGED", function()
+	known.at = -10
+	if mod.db and mod.db.townsfolk and mod.db.townsfolk.myProfs then mod:RefreshTownsfolk() end
+end)

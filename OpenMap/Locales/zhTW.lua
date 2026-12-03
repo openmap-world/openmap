@@ -360,6 +360,7 @@ L["Once the map stops moving, it loads the zone or continent you're looking at: 
 L["Only for this character"] = "僅限此角色"
 L["Only places you've found"] = "僅顯示已發現的地點"
 L["Only your guild and friends, never from a dungeon, raid or battleground. OpenMap's menu: More, Sharing."] = "僅限你的公會和好友，在地城、團隊副本或戰場內絕不傳送。OpenMap選單：更多，分享。"
+L["Only your professions"] = "僅限你的專業"
 L["Open NeedRoll"] = "開啟 NeedRoll"
 L["Open OpenMap's settings"] = "開啟 OpenMap 設定"
 L["Open a dungeon's map first: /openmap bosses places its bosses on it."] = "請先打開地城地圖：/openmap bosses 會在上面放置首領。"
