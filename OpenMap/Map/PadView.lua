@@ -133,11 +133,51 @@ local function WorldAt(sx, sy)
 	return u + sx / (W * px), v + sy / (H * px)
 end
 
+-- Centred (Options' padCentre, off by default): the cursor stays in the middle of the view and the left stick moves
+-- the map under it, as console games do. Blizzard's own cursor still moves underneath, unseen, and isn't used then.
+-- A window of OpenMap's opened after the map (a pin's card, a list, the quill's tray ...) gives the cursor back to
+-- Blizzard's, free, until it's closed; what was up as the map opened (its bars) doesn't.
+local CENTRE_DEAD = 0.15        -- the left stick's tilt below which it's at rest
+local fixtures = {}             -- OpenMap's controls shown as the map opened: not windows
+local function WindowUp()
+	for _, r in ipairs(mod.padRoots or {}) do
+		if r:IsVisible() and not fixtures[r] then return true end
+	end
+	return false
+end
+local function Centred()
+	return mod.db and mod.db.padCentre and not (mod.DungeonViewShown and mod.DungeonViewShown()) and not WindowUp() or false
+end
+-- the left stick's tilt (x right, y up; -1 to 1), read from the controller as the zoom stick is (WorldMap.lua's
+-- PadStickTilt); nil: not to be read
+local function MoveStick()
+	if not (C_GamePad and C_GamePad.GetDeviceMappedState and C_GamePad.StickIndexToConfigName) then return end
+	local ok, state = pcall(C_GamePad.GetDeviceMappedState)
+	if not ok or type(state) ~= "table" then return end
+	local count, sticks = ns.Safe.Value(state.stickCount), ns.Safe.Value(state.sticks)
+	if type(count) ~= "number" or type(sticks) ~= "table" then return end
+	for i = 1, count do
+		if C_GamePad.StickIndexToConfigName(i - 1) ~= "Camera" then   -- (0 based; the first that isn't the zoom stick)
+			local stick = sticks[i]
+			local x, y = type(stick) == "table" and ns.Safe.Value(stick.x), type(stick) == "table" and ns.Safe.Value(stick.y)
+			if type(x) == "number" and type(y) == "number" then return x, y end
+			return
+		end
+	end
+end
+local function ViewCentre()
+	local l, b, w, h = view:GetRect()
+	if not l then return end
+	local es = view:GetEffectiveScale()
+	return (l + w / 2) * es, (b + h / 2) * es
+end
+
 -- the pad's cursor (screen px), while the map has the pad
 local function Cursor()
 	local soft = _G.SoftCursor
 	if not (soft and soft:IsShown()) then return end
 	if map.IsCanvasGamepadFocus and not map:IsCanvasGamepadFocus() then return end
+	if Centred() then return ViewCentre() end
 	local l, b, w, h = soft:GetRect()
 	if not l then return end
 	local es = soft:GetEffectiveScale()
@@ -272,10 +312,12 @@ local function Pointer(x, y)
 	d:ClearAllPoints()
 	d:SetPoint("CENTER", view, "CENTER", sx, -sy)
 	local L = pointer.lines
-	L[1]:ClearAllPoints() L[1]:SetSize(w, 2) L[1]:SetPoint("RIGHT", view, "CENTER", sx - gap, -sy)
-	L[2]:ClearAllPoints() L[2]:SetSize(w, 2) L[2]:SetPoint("LEFT", view, "CENTER", sx + gap, -sy)
-	L[3]:ClearAllPoints() L[3]:SetSize(2, h) L[3]:SetPoint("BOTTOM", view, "CENTER", sx, -sy + gap)
-	L[4]:ClearAllPoints() L[4]:SetSize(2, h) L[4]:SetPoint("TOP", view, "CENTER", sx, -sy - gap)
+	-- (each line out to the view's edge, not past it onto the screen around the map)
+	local function len(n) return math.max(0.01, n) end
+	L[1]:ClearAllPoints() L[1]:SetSize(len(w / 2 + sx - gap), 2) L[1]:SetPoint("RIGHT", view, "CENTER", sx - gap, -sy)
+	L[2]:ClearAllPoints() L[2]:SetSize(len(w / 2 - sx - gap), 2) L[2]:SetPoint("LEFT", view, "CENTER", sx + gap, -sy)
+	L[3]:ClearAllPoints() L[3]:SetSize(2, len(h / 2 + sy - gap)) L[3]:SetPoint("BOTTOM", view, "CENTER", sx, -sy + gap)
+	L[4]:ClearAllPoints() L[4]:SetSize(2, len(h / 2 - sy - gap)) L[4]:SetPoint("TOP", view, "CENTER", sx, -sy - gap)
 	pointer:Show()
 end
 
@@ -839,8 +881,23 @@ local function OnUpdate(_, elapsed)
 		local sx, sy = Offset(x, y)
 		ZoomAbout(sx, sy, zoom * math.exp(tilt * PAD_ZOOM_RATE * elapsed))
 	end
+	-- centred: the left stick moves the map under the cursor; at full tilt the view's shorter side a second, eased
+	-- in as Blizzard eases its sticks
+	local centred = x and Centred()
+	local mx, my
+	if centred then mx, my = MoveStick() end
+	local tiltM = mx and math.sqrt(mx * mx + my * my) or 0
+	if tiltM > CENTRE_DEAD then
+		glide = nil
+		local k = ((math.min(tiltM, 1) - CENTRE_DEAD) / (1 - CENTRE_DEAD)) ^ 1.8 / tiltM
+		local reach = math.min(view:GetWidth(), view:GetHeight())
+		local W, H = S.Size()
+		local px = FitPx() * zoom
+		u, v = u + mx * k * reach * elapsed / (W * px), v - my * k * reach * elapsed / (H * px)
+		dirty = true
+	end
 	-- the cursor at the view's edge: Blizzard's pan speed for its map (view px a second), ours too
-	local speed = x and not dungeon and not overWindow and sc.gamepadScrollSpeed
+	local speed = x and not centred and not dungeon and not overWindow and sc.gamepadScrollSpeed
 	local sxs, sys = speed and tonumber(speed.X) or 0, speed and tonumber(speed.Y) or 0
 	if sxs ~= 0 or sys ~= 0 then
 		glide = nil
@@ -1037,6 +1094,21 @@ local function FirstView()
 	end
 end
 
+-- The screen's whole width (Options' "Full-screen map fills the width", fullWidth, as for OpenMap's own map in
+-- Window.lua's FillScreen): maximized, Blizzard sizes its map to the art's shape, with black bars at the sides of a
+-- wide screen. The stitched map is the whole world, so the window takes the screen's width: its border, header,
+-- buttons and this view all follow. Not in a fight, nor in a battleground or arena, where the window
+-- is Blizzard's to lay out (Window.lua's InPvP, #472). Again each time Blizzard sizes it (the screen, the UI scale).
+local function InPvP()
+	local inside, kind = IsInInstance()
+	return inside and (kind == "pvp" or kind == "arena") or false
+end
+local function Widen()
+	if not (On() and mod.db.fullWidth and map.IsMaximized and map:IsMaximized()) or InCombatLockdown() or InPvP() then return end
+	local w = math.floor(UIParent:GetWidth() * UIParent:GetEffectiveScale() / map:GetEffectiveScale())
+	if math.abs(map:GetWidth() - w) >= 1 then map:SetWidth(w) end
+end
+
 local function Show()
 	diag.shows = diag.shows + 1
 	if not On() then diag.why = "off when the map opened (padView, the Gamepad UI, or OpenMap's usual map on)" end
@@ -1065,6 +1137,7 @@ local function Show()
 	sc.Child:SetAlpha(0)      -- (Blizzard's map underneath: there, unseen; nothing of it written)
 	pcall(place.Blizzard, 0)
 	reopening = reopening or not view:IsShown()
+	Widen()
 	view:Show()
 	dirty = true
 	pcall(RememberWaypoint)
@@ -1073,6 +1146,9 @@ local function Show()
 	local d = _G.QuestMapFrame and QuestMapFrame.DetailsFrame
 	picked = nil
 	if d and d:IsShown() and d.questID then ToQuest(d.questID, d.questMapID) end
+	-- (what of OpenMap's is up as the map opens is its bars, not windows: Centred)
+	wipe(fixtures)
+	for _, r in ipairs(mod.padRoots or {}) do if r:IsVisible() then fixtures[r] = true end end
 	if mod.OnPadView then mod.OnPadView(true) end   -- (API.lua: other addons told)
 end
 
@@ -1312,6 +1388,8 @@ local function Setup()
 	end)
 	map:HookScript("OnShow", Show)
 	map:HookScript("OnHide", Hide)
+	-- (fullWidth: again each time Blizzard sizes the maximized map; turned off, Blizzard's size stands)
+	if map.UpdateMaximizedSize then hooksecurefunc(map, "UpdateMaximizedSize", Widen) end
 	if mod.SetupTownsfolk then mod:SetupTownsfolk(map) end
 	-- A and X: after Blizzard's own (GamepadMapClick, GamepadMapUp) on its map underneath
 	if map.NavigateToGamepadCursor then

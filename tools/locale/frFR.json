@@ -635,5 +635,8 @@
  "Hearthstone": "Pierre de foyer",
  "Hearthstone bound to %s.": "Pierre de foyer liée à : %s.",
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Pierre de foyer liée à : %s. Position inconnue. Liez-la de nouveau là-bas avec OpenMap activé pour l'enregistrer.",
- "Your hearthstone's bind location is unavailable.": "L'emplacement de votre pierre de foyer n'est pas disponible."
+ "Your hearthstone's bind location is unavailable.": "L'emplacement de votre pierre de foyer n'est pas disponible.",
+ "Cursor stays in the middle": "Le curseur reste au centre",
+ "the controller's map: the cursor in the middle, and the screen's whole width": "la carte à la manette : le curseur au centre et toute la largeur de l'écran",
+ "With the Gamepad UI, the cursor stays in the middle of the map and the left stick moves the map under it. A window of OpenMap's opened from the map (a pin's card, a list) gives the cursor back until it's closed.": "Avec l'interface manette, le curseur reste au centre de la carte et le stick gauche déplace la carte en dessous. Une fenêtre d'OpenMap ouverte depuis la carte (la fiche d'un repère, une liste) vous rend le curseur libre jusqu'à sa fermeture."
 }

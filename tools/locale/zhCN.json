@@ -635,5 +635,8 @@
  "Hearthstone": "炉石",
  "Hearthstone bound to %s.": "炉石绑定于：%s。",
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "炉石绑定于：%s。位置未知。请在启用 OpenMap 时到那里重新绑定以记录位置。",
- "Your hearthstone's bind location is unavailable.": "无法获取你的炉石绑定位置。"
+ "Your hearthstone's bind location is unavailable.": "无法获取你的炉石绑定位置。",
+ "Cursor stays in the middle": "光标保持在中央",
+ "the controller's map: the cursor in the middle, and the screen's whole width": "手柄地图：居中的光标和全屏宽度",
+ "With the Gamepad UI, the cursor stays in the middle of the map and the left stick moves the map under it. A window of OpenMap's opened from the map (a pin's card, a list) gives the cursor back until it's closed.": "使用手柄界面时，光标保持在地图中央，左摇杆移动其下方的地图。在地图上打开的 OpenMap 窗口（标记的卡片、列表）会在关闭前恢复自由光标。"
 }

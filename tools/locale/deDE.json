@@ -635,5 +635,8 @@
  "Hearthstone": "Ruhestein",
  "Hearthstone bound to %s.": "Ruhestein gebunden an: %s.",
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Ruhestein gebunden an: %s. Die Position ist unbekannt. Legt dort mit aktiviertem OpenMap erneut Euren Heimatort fest, um sie zu speichern.",
- "Your hearthstone's bind location is unavailable.": "Der Bindungsort Eures Ruhesteins ist nicht verfügbar."
+ "Your hearthstone's bind location is unavailable.": "Der Bindungsort Eures Ruhesteins ist nicht verfügbar.",
+ "Cursor stays in the middle": "Zeiger bleibt in der Mitte",
+ "the controller's map: the cursor in the middle, and the screen's whole width": "die Karte mit dem Controller: der Zeiger in der Mitte und die ganze Bildschirmbreite",
+ "With the Gamepad UI, the cursor stays in the middle of the map and the left stick moves the map under it. A window of OpenMap's opened from the map (a pin's card, a list) gives the cursor back until it's closed.": "Mit der Gamepad-UI bleibt der Zeiger in der Mitte der Karte, und der linke Stick bewegt die Karte darunter. Ein Fenster von OpenMap, das Ihr auf der Karte öffnet (die Karte einer Markierung, eine Liste), gibt Euch den freien Zeiger zurück, bis es geschlossen ist."
 }

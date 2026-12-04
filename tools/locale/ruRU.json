@@ -635,5 +635,8 @@
  "Hearthstone": "Камень возвращения",
  "Hearthstone bound to %s.": "Камень возвращения привязан: %s.",
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Камень возвращения привязан: %s. Место неизвестно. Привяжите его там снова с включённым OpenMap, чтобы его запомнить.",
- "Your hearthstone's bind location is unavailable.": "Место привязки камня возвращения недоступно."
+ "Your hearthstone's bind location is unavailable.": "Место привязки камня возвращения недоступно.",
+ "Cursor stays in the middle": "Курсор в центре",
+ "the controller's map: the cursor in the middle, and the screen's whole width": "карта с геймпадом: курсор в центре и вся ширина экрана",
+ "With the Gamepad UI, the cursor stays in the middle of the map and the left stick moves the map under it. A window of OpenMap's opened from the map (a pin's card, a list) gives the cursor back until it's closed.": "С интерфейсом геймпада курсор остаётся в центре карты, а левый стик двигает карту под ним. Окно OpenMap, открытое с карты (карточка метки, список), возвращает свободный курсор, пока его не закроют."
 }

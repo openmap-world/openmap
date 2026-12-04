@@ -49,6 +49,7 @@ local mod = ns:NewModule("worldmap", {
 		chart = false,          -- Santiago Reyes's sea chart round the world (Chart.lua)
 		padMap = false,         -- OpenMap's map with the Gamepad UI on too (Gamepad.lua binds B and full screen; a test)
 		padView = false,        -- with the Gamepad UI on, OpenMap's map over Blizzard's on a frame of its own (PadView.lua; a test)
+		padCentre = false,      -- padView: the cursor stays in the middle and the left stick moves the map (PadView.lua)
 	},
 })
 
@@ -2745,6 +2746,9 @@ function mod:Options()
 		padView = { type = "toggle", name = ns.L["OpenMap's map with the Gamepad UI (test)"], order = 12.5, width = "full", get = get,
 			set = function(info, v) set(info, v) mod.SetPadView(v) end,
 			desc = ns.L["With the game's Gamepad UI on, OpenMap draws its map over Blizzard's and leaves Blizzard's map as it is, so the controller's buttons keep working. Off: Blizzard's map while the Gamepad UI is on. Still being tried out: if something doesn't work, turn this off and /reload."] },
+		padCentre = { type = "toggle", name = ns.L["Cursor stays in the middle"], order = 12.6, width = "full", get = get, set = set,
+			disabled = function() return not mod.db.padView end,
+			desc = ns.L["With the Gamepad UI, the cursor stays in the middle of the map and the left stick moves the map under it. A window of OpenMap's opened from the map (a pin's card, a list) gives the cursor back until it's closed."] },
 		lookHeader = ns.Header(ns.L["Look"], 20),
 		brightness = { type = "range", name = ns.L["Map brightness"], order = 20.5, min = 0.25, max = 1, step = 0.05, isPercent = true,
 			get = get, set = set, disabled = off,

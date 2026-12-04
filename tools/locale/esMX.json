@@ -635,5 +635,8 @@
  "Hearthstone": "Piedra de hogar",
  "Hearthstone bound to %s.": "Piedra de hogar vinculada a: %s.",
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Piedra de hogar vinculada a: %s. Posición desconocida. Vincúlala ahí de nuevo con OpenMap activado para guardarla.",
- "Your hearthstone's bind location is unavailable.": "La ubicación de tu piedra de hogar no está disponible."
+ "Your hearthstone's bind location is unavailable.": "La ubicación de tu piedra de hogar no está disponible.",
+ "Cursor stays in the middle": "El cursor se queda en el centro",
+ "the controller's map: the cursor in the middle, and the screen's whole width": "el mapa con control: el cursor en el centro y todo el ancho de la pantalla",
+ "With the Gamepad UI, the cursor stays in the middle of the map and the left stick moves the map under it. A window of OpenMap's opened from the map (a pin's card, a list) gives the cursor back until it's closed.": "Con la interfaz de control, el cursor se queda en el centro del mapa y el stick izquierdo mueve el mapa debajo de él. Una ventana de OpenMap abierta desde el mapa (la tarjeta de un marcador, una lista) te devuelve el cursor libre hasta que la cierres."
 }

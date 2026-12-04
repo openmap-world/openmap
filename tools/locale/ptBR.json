@@ -635,5 +635,8 @@
  "Hearthstone": "Pedra de Regresso",
  "Hearthstone bound to %s.": "Pedra de Regresso vinculada a: %s.",
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Pedra de Regresso vinculada a: %s. Posição desconhecida. Vincule-a lá de novo com o OpenMap ativado para registrá-la.",
- "Your hearthstone's bind location is unavailable.": "O local de vínculo da sua Pedra de Regresso não está disponível."
+ "Your hearthstone's bind location is unavailable.": "O local de vínculo da sua Pedra de Regresso não está disponível.",
+ "Cursor stays in the middle": "O cursor fica no centro",
+ "the controller's map: the cursor in the middle, and the screen's whole width": "o mapa com controle: o cursor no centro e toda a largura da tela",
+ "With the Gamepad UI, the cursor stays in the middle of the map and the left stick moves the map under it. A window of OpenMap's opened from the map (a pin's card, a list) gives the cursor back until it's closed.": "Com a interface de controle, o cursor fica no centro do mapa e o analógico esquerdo move o mapa por baixo dele. Uma janela do OpenMap aberta a partir do mapa (o cartão de um marcador, uma lista) devolve o cursor livre até ser fechada."
 }

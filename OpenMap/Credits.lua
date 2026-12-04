@@ -45,6 +45,7 @@ ns.Credits = {
 		{ "LvcidLabs", L["follow mode, a right-click for other addons' buttons, and keys in gold in the tooltips"] },
 		{ "binbuf", L["Terrain view"] },
 		{ "t4styy", L["a quicker first opening of the map after a login"] },
+		{ "jordanallenlewis", L["the controller's map: the cursor in the middle, and the screen's whole width"] },
 		{ "mMobiusStrip" },
 		{ "nanopink" },
 		{ "auslander404" },

@@ -1,5 +1,21 @@
 # OpenMap changelog
 
+## Unreleased
+
+### New
+
+- **The controller's map, cursor in the middle**: with the Gamepad UI (OpenMap's map with the Gamepad UI on),
+  "Cursor stays in the middle" keeps the cursor in the middle of the map and the left stick moves the map under
+  it. A window of OpenMap's opened from the map gives the free cursor back until it's closed. Off until you turn
+  it on. By jordanallenlewis.
+- **The controller's map takes the screen's width**: "Full-screen map fills the width" now works on the
+  Gamepad UI's map too: the window, its border, header and buttons reach the sides of a wide screen instead of
+  black bars. Not in a fight, a battleground or an arena. By jordanallenlewis.
+
+### Fixed
+
+- The controller's map: the cursor's lines stop at the map's edge instead of running onto the screen around it.
+
 ## v0.8.16 (2026-12-03)
 
 ### New
