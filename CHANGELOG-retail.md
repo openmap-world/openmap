@@ -1,5 +1,14 @@
 # OpenMap changelog
 
+## Unreleased
+
+### Fixed
+
+- **A click on a quest's icon focuses it when the quest isn't tracked too**: the quest is tracked first, as
+  with the game's own quest icons, so it's selected in the quest log. Before, the click only moved the map
+  there; with an addon that tracks only your zone's quests, that was most icons. In a fight it waits till
+  the fight is over, as the focus did.
+
 ## v0.8.16 (2026-12-03)
 
 ### New

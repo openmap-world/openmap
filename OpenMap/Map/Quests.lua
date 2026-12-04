@@ -216,8 +216,9 @@ local function EnterOffer(pin)
 	GameTooltip:Show()
 end
 
--- a click: the view in on the quest, and the quest the focused (super-tracked) one if it's tracked. It used
--- to track the quest and open the quest log too (0.8.13, and deferred out of fights in this version's tests).
+-- a click: the view in on the quest, and the quest the focused (super-tracked) one, tracked first if it isn't
+-- (as Blizzard's own icons do, POIButtonMixin:OnClick), both out of a fight. It used to track the quest and
+-- open the quest log too (0.8.13, and deferred out of fights in this version's tests), then did neither.
 -- Both ran Blizzard's code as OpenMap's, and what that code writes stays OpenMap's (#295, #426, #446; sato942's
 -- reading of Blizzard's Lua, PR #504):
 -- - C_QuestLog.AddQuestWatch sends QUEST_WATCH_LIST_CHANGED inside the call (a synchronous event): the
@@ -226,15 +227,20 @@ end
 -- - Opening the quest log (HandleUserActionOpenSidePanel) lays Blizzard's map window out from OpenMap's code:
 --   the kind of change that blocked Report AFK on the battleground map (#472); and the details it showed held
 --   a quest ID OpenMap's code set, which Share passed to a protected call (#426).
--- SUPER_TRACKING_CHANGED isn't synchronous: Blizzard's code answers it as its own. A quest that isn't tracked
--- is left so (Blizzard's own icons track before they super-track): it's tracked from the quest log.
+-- SUPER_TRACKING_CHANGED isn't synchronous: Blizzard's code answers it as its own.
+-- The tracking is back (#645), the quest log still left to the player: with an addon that tracks only the
+-- zone's quests, most icons are an untracked quest's, and their click did nothing but glide. The first point
+-- above stands for it: it's the one call here that can leave the objective tracker OpenMap's.
 local ZOOM_TO = 6
 local function Click(pin)
 	local q = pin.data
 	if not q then return end
-	if C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID
-		and C_QuestLog.GetQuestWatchType and C_QuestLog.GetQuestWatchType(q.id) then
-		ns.OutOfCombat("quest", function() pcall(C_SuperTrack.SetSuperTrackedQuestID, q.id) end)
+	if C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID and C_QuestLog.GetQuestWatchType then
+		ns.OutOfCombat("quest", function()
+			-- (0 is a watch type, automatic: tracked)
+			if C_QuestLog.GetQuestWatchType(q.id) == nil then pcall(C_QuestLog.AddQuestWatch, q.id) end
+			pcall(C_SuperTrack.SetSuperTrackedQuestID, q.id)
+		end)
 	end
 	Focus()                                         -- (at once: the redraw the event asks for comes later)
 	if S.GlideToWorld then S.GlideToWorld(pin.u, pin.v, ZOOM_TO) end

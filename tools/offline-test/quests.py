@@ -446,26 +446,26 @@ class Quests(unittest.TestCase):
     def click(self):
         self.lua.execute("Refresh() pin = FirstShownPin() pin.OnClick(pin)")
 
-    # A click runs none of Blizzard's quest log from OpenMap's code (#295, #426, #446): AddQuestWatch sends
-    # its event inside the call, so the objective tracker answered it as OpenMap's code and every update
-    # of it after that was OpenMap's; the details' quest ID, which Share and Track read, was OpenMap's too.
+    # A click opens none of Blizzard's quest log from OpenMap's code (#295, #426, #446): the details' quest ID,
+    # which Share and Track read, was OpenMap's. It tracks a quest that isn't tracked, then focuses it, as
+    # Blizzard's own icons do (#645); a tracked one is only focused.
 
     def left_alone(self):
-        self.assertNotIn("watch", " ".join(self.lua.eval("calls").values()), "a quest tracked from OpenMap's code")
         self.assertEqual(self.lua.eval("#details"), 0, "Blizzard's quest details opened from OpenMap's code")
         self.assertEqual(self.lua.eval("#opened"), 0, "Blizzard's quest log opened from OpenMap's code")
 
     def test_click_in_the_controller_view_zooms_and_leaves_blizzards_quest_log(self):
         self.controller_view()
         self.click()
-        self.assertEqual(list(self.lua.eval("calls").values()), [], "a quest that isn't tracked is left so")
+        self.assertEqual(list(self.lua.eval("calls").values()), ["watch 100", "track 100"],
+                         "a quest that isn't tracked is tracked, then focused")
         self.assertEqual(self.lua.eval("#glides"), 1)
         self.left_alone()
 
     def test_click_on_the_usual_map_zooms_and_leaves_blizzards_quest_log(self):
         self.usual_map()
         self.click()   # (the one zone Blizzard's map isn't on: 200)
-        self.assertEqual(list(self.lua.eval("calls").values()), [])
+        self.assertEqual(list(self.lua.eval("calls").values()), ["watch 200", "track 200"])
         self.assertEqual(self.lua.eval("#glides"), 1)
         self.left_alone()
 
@@ -482,7 +482,7 @@ class Quests(unittest.TestCase):
                 self.lua.execute("calls, details, opened, WATCHED = {}, {}, {}, { [100] = 0, [200] = 1 }")
                 view()
                 self.click()
-                self.assertEqual(list(self.lua.eval("calls").values()), ["track %d" % quest])
+                self.assertEqual(list(self.lua.eval("calls").values()), ["track %d" % quest], "tracked again")
                 self.left_alone()
 
     def hint(self):
