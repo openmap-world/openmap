@@ -59,7 +59,8 @@ function Safe.XY(vec)
 	else
 		x, y = vec.x, vec.y
 	end
-	return Safe.Value(x), Safe.Value(y)
+	if not Safe.Finite(x, y) then return end
+	return x, y
 end
 
 -- secret-safe player mapID and coordinates (optionally for a given mapID)
