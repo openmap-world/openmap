@@ -1,5 +1,12 @@
 # OpenMap changelog
 
+## Unreleased
+
+### Fixed
+
+- **Keep zoom after walking with the map closed.** With "Center on player, keep zoom",
+  a late map reload during a normal opening restores the zoom you closed at.
+
 ## v0.8.16 (2026-12-03)
 
 ### New

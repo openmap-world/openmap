@@ -1042,7 +1042,17 @@ end
 -- the view for Close.lua (minimap, grain, caves): centre, half extents (normalized), zoom
 -- (Blizzard reports a pan several times a frame: the work is done once, on the next frame)
 local live                      -- { u, v, zoom, width, height, mapID = id }: the drawn view and its host
-local reopenTimer
+local reopen = {}
+function reopen.Cancel()
+	if reopen.timer then reopen.timer:Cancel() reopen.timer = nil end
+	if reopen.untilTime then ns.UnregisterEvent(reopen, "GLOBAL_MOUSE_DOWN") end
+	reopen.untilTime = nil
+end
+
+function reopen.OnInput()
+	if reopen.untilTime then reopen.Cancel() end
+end
+
 local viewFrame = CreateFrame("Frame")
 viewFrame:Hide()
 viewFrame:SetScript("OnUpdate", Ours("view update", function(self)
@@ -1089,13 +1099,10 @@ end
 
 function mod:OnMapHidden()
 	anim = nil
-	if reopenTimer then
-		-- Closing before restoration leaves the last saved view available for the next opening.
-		reopenTimer:Cancel()
-		reopenTimer = nil
-		return
-	end
-	if not active or not mod.RememberView then return end
+	local pending = reopen.timer
+	reopen.Cancel()
+	-- Closing before restoration keeps the previous saved view.
+	if pending or not active or not mod.RememberView then return end
 	-- The scroll container can already have cleared its current scale and scroll on hide.
 	if own.on then
 		mod.RememberView(View())
@@ -1104,16 +1111,18 @@ function mod:OnMapHidden()
 	end
 end
 
-function mod:OnMapShown()
-	-- ResetView handles the first map. Reapply the saved view if the client switches maps while opening.
-	if not mod.SavedView or not mod.SavedView(nil, true) then return end
-	if reopenTimer then reopenTimer:Cancel() end
-	reopenTimer = C_Timer.NewTimer(0, function()
-		reopenTimer = nil
+function reopen.Queue()
+	if reopen.timer then return end
+	reopen.timer = C_Timer.NewTimer(0, function()
+		reopen.timer = nil
 		if not active or not map:IsShown() or anim then return end
 		local details = QuestMapFrame and QuestMapFrame.DetailsFrame
 		if details and details:IsShown() then return end
-		local u, v, zoom = mod.SavedView(map:GetMapID(), true)
+		-- The normal map toggle has no requested destination. The host can still be
+		-- the previous map or a map the client is using while it finishes opening.
+		local mapID
+		if not reopen.untilTime then mapID = map:GetMapID() end
+		local u, v, zoom = mod.SavedView(mapID, true)
 		if not u then return end
 		local nu, nv, nz = View()
 		if nu and math.abs(nu - u) < 1e-4 and math.abs(nv - v) < 1e-4 and math.abs(nz - zoom) < 1e-3 then return end
@@ -1121,6 +1130,25 @@ function mod:OnMapShown()
 		live = nil
 		mod.ShowNow(u, v, zoom)
 	end)
+end
+
+function mod:OnMapShown()
+	if mod.SavedView and mod.SavedView(nil, true) then reopen.Queue() end
+end
+
+function mod:OnMapToggled()
+	-- A pending OnShow callback identifies a new opening. Follow mode owns its own view.
+	if not reopen.timer or reopen.untilTime or not map:IsShown() or FollowHere() or mod.GetReopenView() ~= "zoom" then return end
+	reopen.untilTime = GetTime() + SWITCH_AFTER
+	ns.RegisterEvent(reopen, "GLOBAL_MOUSE_DOWN", reopen.OnInput)
+end
+
+function mod:OnMapTargeted(mapID)
+	if mapID then reopen.OnInput() end
+end
+
+function mod.RetryOpeningView()
+	if reopen.untilTime and GetTime() <= reopen.untilTime then reopen.Queue() end
 end
 
 -- a map is about to show: decide whether it's stitched, then lay the art out for it
@@ -1561,6 +1589,7 @@ end
 -- wheel: a step, about the point under the cursor
 local function OnMouseWheel(_, delta)
 	if not active then return end
+	reopen.OnInput()
 	ZoomAtCursor(delta > 0 and ZOOM_STEP or 1 / ZOOM_STEP)
 end
 
@@ -1988,11 +2017,16 @@ local function Setup()
 	S.OpenMap = function(mapID) KeepPadCursor(map.SetMapID, map, mapID) end
 	S.Switching = function() return switching end   -- (the map underneath following the view, not another map put up)
 	hooksecurefunc(sc, "CreateZoomLevels", Ours("zoom levels", OnCreateZoomLevels))
+	if map.HandleUserActionToggleSelf then hooksecurefunc(map, "HandleUserActionToggleSelf", mod.OnMapToggled) end
+	if map.HandleUserActionOpenSelf then hooksecurefunc(map, "HandleUserActionOpenSelf", mod.OnMapTargeted) end
+	if map.HandleUserActionOpenQuestLog then hooksecurefunc(map, "HandleUserActionOpenQuestLog", mod.OnMapTargeted) end
+	if QuestMapFrame_CloseQuestDetails then hooksecurefunc("QuestMapFrame_CloseQuestDetails", mod.RetryOpeningView) end
 	-- (hooked after Blizzard's, never in its place: Blizzard's code calling OpenMap's taints what it does next,
 	-- the quest log's protected calls included, #345. Its reset done, ours puts the view where it should be)
 	local ourReset = Ours("reset zoom", ResetView)
 	hooksecurefunc(sc, "ResetZoom", function(self)
 		if not active or switching then return end
+		mod.RetryOpeningView()
 		-- (Blizzard resets its view in a fight too, the quest log opened from the tracker: the whole map then,
 		-- left as it is till combat ends, and OpenMap's view put up then, CombatOver)
 		if InCombatLockdown() then
