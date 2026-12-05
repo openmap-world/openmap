@@ -60,7 +60,7 @@ local function SetIcon(tex, look)
 	return square and true or false
 end
 -- OpenMap's own icon (tools/icon/build.py), framed and trimmed as a spell icon is
-local OPENMAP_ICON = { texture = "Interface\\AddOns\\OpenMap\\Media\\Textures\\OpenMapIcon", icon = true }
+local OPENMAP_ICON = { texture = ns.Media.path .. "Textures\\OpenMapIcon", icon = true }
 -- the map's terrain view (Blizzard's own icon, as the Minimap detail setting uses)
 local TERRAIN_ICON = Icon("Spell_Nature_FarSight")
 -- ... offered where the imagery has its smaller copies to reach the whole-world view (WoW Forever's)
@@ -1421,7 +1421,7 @@ function mod:SetupPanel(worldMap)
 	local border = map.BorderFrame
 	if border and border.SetPortraitToAsset and not PadView() then
 		local function Portrait()
-			border:SetPortraitToAsset(mod.IsStitched() and "Interface\\AddOns\\OpenMap\\Media\\Textures\\OpenMapIconRound" or "Interface\\QuestFrame\\UI-QuestLog-BookIcon")
+			border:SetPortraitToAsset(mod.IsStitched() and ns.Media.path .. "Textures\\OpenMapIconRound" or "Interface\\QuestFrame\\UI-QuestLog-BookIcon")
 		end
 		Portrait()
 		map:HookScript("OnShow", Portrait)
