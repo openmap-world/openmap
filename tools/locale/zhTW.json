@@ -637,5 +637,7 @@
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "爐石綁定於：%s。位置未知。請在啟用 OpenMap 時到那裡重新綁定以記錄位置。",
  "Your hearthstone's bind location is unavailable.": "無法取得你的爐石綁定位置。",
  "Lock the map window": "鎖定地圖視窗",
- "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "視窗地圖的標題列與下方兩角不再能移動或調整地圖大小，以免誤移。大小滑桿仍可縮放地圖。"
+ "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "視窗地圖的標題列與下方兩角不再能移動或調整地圖大小，以免誤移。大小滑桿仍可縮放地圖。",
+ "Highlight quest in log on click": "點擊時在任務日誌中醒目標示任務",
+ "A click on a quest's icon on the map also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's selected in the quest log. For addons that track only your zone's quests (Quest Pin). Turn it off if your tracked quests stop updating in fights.": "在地圖上點擊任務圖示時，如果該任務尚未被追蹤，也會像遊戲內建的任務圖示一樣追蹤它，使其在任務日誌中被選取。適用於只追蹤目前區域任務的插件（Quest Pin）。如果追蹤的任務在戰鬥中停止更新，請關閉此項。"
 }

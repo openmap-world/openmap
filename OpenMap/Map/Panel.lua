@@ -259,6 +259,10 @@ local function Rows()
 	}
 	if mod.defaults.allQuests ~= nil then        -- (Quests.lua: WoW Forever's toc loads it, retail's doesn't)
 		rows[#rows + 1] = optRow(L["Quests from every zone"], "allQuests", { atlas = "UI-QuestPoi-QuestNumber", texture = "Interface\\GossipFrame\\ActiveQuestIcon" })
+		-- (in the menu too, not only in Options: it's where a player looked for it first, #646)
+		rows[#rows + 1] = optRow(L["Highlight quest in log on click"], "trackOnClick",
+			{ atlas = "UI-QuestPoi-QuestNumber", texture = "Interface\\GossipFrame\\ActiveQuestIcon",   -- (a quest's icon as the map has it)
+				over = { atlas = "Quest-In-Progress-Icon-yellow", texture = "Interface\\GossipFrame\\IncompleteQuestIcon" } })
 	end
 	-- Questie's quest icons: its own "Enable Map Icons" setting, switched as its options do
 	if questie then
@@ -1069,7 +1073,7 @@ Fill = function()
 	checks.boxes = checks.boxes or {}
 	for _, it in ipairs(checks.heads) do it:Hide() it.rule:Hide() end
 	-- (a row's icon, frame and label are the list's, not its box's: hidden with it, or another tab's show through)
-	for _, it in ipairs(checks.boxes) do it:Hide() it.hit:Hide() it.star:Hide() it.icon:Hide() it.border:Hide() it.label:Hide() it.note:Hide() end
+	for _, it in ipairs(checks.boxes) do it:Hide() it.hit:Hide() it.star:Hide() it.icon:Hide() it.over:Hide() it.border:Hide() it.label:Hide() it.note:Hide() end
 	local nh, nb, tallest = 0, 0, 0
 	for col = 1, 2 do
 		local y = 0
@@ -1103,6 +1107,10 @@ Fill = function()
 					it.icon:SetSize(16, 16)
 					it.icon:SetPoint("LEFT", it, "RIGHT", 4, 0)
 					it.border = IconBorder(checks, it.icon, 16)   -- (spell icons only: map symbols go bare)
+					-- (a mark over the icon, for a look with one: a quest's badge with its dots, as on the map)
+					it.over = checks:CreateTexture(nil, "OVERLAY")
+					it.over:SetSize(12, 12)
+					it.over:SetPoint("CENTER", it.icon)
 					it.label = checks:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 					it.label:SetPoint("TOPLEFT", it.icon, "TOPRIGHT", 6, 2)
 					if it.label.SetWordWrap then it.label:SetWordWrap(true) end
@@ -1124,6 +1132,9 @@ Fill = function()
 				it:SetPoint("TOPLEFT", x0, y - 1)
 				it.border:SetShown(SetIcon(it.icon, row.icon or Icon("INV_Misc_QuestionMark")))
 				it.icon:Show()
+				local over = row.icon and row.icon.over
+				if over then S.Look(it.over, over) end
+				it.over:SetShown(over ~= nil)
 				it.label:SetWidth(math.max(60, COL - 72))
 				it.label:SetText(row[1])
 				it.label:Show()

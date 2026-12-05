@@ -637,5 +637,7 @@
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Pedra de Regresso vinculada a: %s. Posição desconhecida. Vincule-a lá de novo com o OpenMap ativado para registrá-la.",
  "Your hearthstone's bind location is unavailable.": "O local de vínculo da sua Pedra de Regresso não está disponível.",
  "Lock the map window": "Travar a janela do mapa",
- "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "A barra de título e os cantos inferiores do mapa em janela não o movem nem o redimensionam mais, para que ele não seja movido sem querer. O controle de tamanho ainda o redimensiona."
+ "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "A barra de título e os cantos inferiores do mapa em janela não o movem nem o redimensionam mais, para que ele não seja movido sem querer. O controle de tamanho ainda o redimensiona.",
+ "Highlight quest in log on click": "Destacar a missão no registro ao clicar",
+ "A click on a quest's icon on the map also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's selected in the quest log. For addons that track only your zone's quests (Quest Pin). Turn it off if your tracked quests stop updating in fights.": "Um clique no ícone de uma missão no mapa também monitora a missão se ela ainda não estiver monitorada, como fazem os ícones de missão do próprio jogo; assim ela fica selecionada no Registro de Missões. Para addons que monitoram só as missões da sua zona (Quest Pin). Desative se as suas missões monitoradas pararem de atualizar em combate."
 }

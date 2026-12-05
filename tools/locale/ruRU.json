@@ -637,5 +637,7 @@
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Камень возвращения привязан: %s. Место неизвестно. Привяжите его там снова с включённым OpenMap, чтобы его запомнить.",
  "Your hearthstone's bind location is unavailable.": "Место привязки камня возвращения недоступно.",
  "Lock the map window": "Закрепить окно карты",
- "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "Заголовок и нижние углы оконной карты больше не сдвигают её и не меняют её размер, чтобы она не сдвинулась случайно. Ползунок размера по-прежнему масштабирует её."
+ "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "Заголовок и нижние углы оконной карты больше не сдвигают её и не меняют её размер, чтобы она не сдвинулась случайно. Ползунок размера по-прежнему масштабирует её.",
+ "Highlight quest in log on click": "Выделять задание в журнале по щелчку",
+ "A click on a quest's icon on the map also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's selected in the quest log. For addons that track only your zone's quests (Quest Pin). Turn it off if your tracked quests stop updating in fights.": "Щелчок по значку задания на карте также начинает отслеживать задание, если оно еще не отслеживается, как это делают собственные значки заданий игры; так оно выбирается в журнале заданий. Для модификаций, которые отслеживают только задания вашей зоны (Quest Pin). Отключите, если отслеживаемые задания перестают обновляться в бою."
 }

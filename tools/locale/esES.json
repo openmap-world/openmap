@@ -637,5 +637,7 @@
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Piedra de hogar vinculada a: %s. Posición desconocida. Vincúlala allí de nuevo con OpenMap activado para guardarla.",
  "Your hearthstone's bind location is unavailable.": "La ubicación de tu piedra de hogar no está disponible.",
  "Lock the map window": "Bloquear la ventana del mapa",
- "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "La barra de título y las esquinas inferiores del mapa en ventana ya no lo mueven ni cambian su tamaño, para que no se mueva por accidente. El control de tamaño sigue escalándolo."
+ "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "La barra de título y las esquinas inferiores del mapa en ventana ya no lo mueven ni cambian su tamaño, para que no se mueva por accidente. El control de tamaño sigue escalándolo.",
+ "Highlight quest in log on click": "Resaltar la misión en el registro al hacer clic",
+ "A click on a quest's icon on the map also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's selected in the quest log. For addons that track only your zone's quests (Quest Pin). Turn it off if your tracked quests stop updating in fights.": "Un clic en el icono de una misión en el mapa también la sigue si aún no la sigues, como hacen los iconos de misión del propio juego, y así queda seleccionada en el registro de misiones. Para addons que solo siguen las misiones de tu zona (Quest Pin). Desactívalo si tus misiones seguidas dejan de actualizarse en combate."
 }

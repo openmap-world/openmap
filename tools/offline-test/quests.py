@@ -485,6 +485,26 @@ class Quests(unittest.TestCase):
                 self.assertEqual(list(self.lua.eval("calls").values()), ["track %d" % quest])
                 self.left_alone()
 
+    # "Highlight quest in log on click" (off by default, #645): a quest that isn't tracked is tracked,
+    # then focused, as Blizzard's own icons do; the quest's details and the quest log are still left alone
+
+    def test_click_with_tracking_on_tracks_an_untracked_quest_then_focuses_it(self):
+        for view, quest in ((self.controller_view, 100), (self.usual_map, 200)):
+            with self.subTest(quest=quest):
+                self.lua.execute("calls, details, opened, WATCHED = {}, {}, {}, {} mod.db.trackOnClick = true")
+                view()
+                self.click()
+                self.assertEqual(list(self.lua.eval("calls").values()), ["watch %d" % quest, "track %d" % quest])
+                self.assertEqual(self.lua.eval("#details"), 0, "Blizzard's quest details opened from OpenMap's code")
+                self.assertEqual(self.lua.eval("#opened"), 0, "Blizzard's quest log opened from OpenMap's code")
+
+    def test_click_with_tracking_on_only_focuses_a_tracked_quest(self):
+        self.lua.execute("calls, WATCHED = {}, { [100] = 0, [200] = 1 } mod.db.trackOnClick = true")
+        self.controller_view()
+        self.click()
+        self.assertEqual(list(self.lua.eval("calls").values()), ["track 100"])
+        self.left_alone()
+
     def hint(self):
         self.lua.execute("Refresh() pin = FirstShownPin() pin.scripts.OnEnter(pin) hint = tip[#tip]")
         return self.lua.eval("hint")

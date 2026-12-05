@@ -2840,6 +2840,9 @@ function mod:Options()
 		allQuests = { type = "toggle", name = ns.L["Quests from every zone"], order = 33.7, get = get, set = set, disabled = off,
 			hidden = function() return mod.defaults.allQuests == nil end,   -- (Quests.lua: not in retail's toc)
 			desc = ns.L["The quests in your log on the map from every zone and at any zoom. Blizzard's map shows a zone's quests only once you've zoomed in on that zone."] },
+		trackOnClick = { type = "toggle", name = ns.L["Highlight quest in log on click"], order = 33.75, get = get, set = set, disabled = off,
+			hidden = function() return mod.defaults.trackOnClick == nil end,   -- (Quests.lua: not in retail's toc)
+			desc = ns.L["A click on a quest's icon on the map also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's selected in the quest log. For addons that track only your zone's quests (Quest Pin). Turn it off if your tracked quests stop updating in fights."] },
 		hideWorldPinsInInstances = { type = "toggle", name = ns.L["Hide world markers in instances"], order = 33.8,
 			get = get, set = set, disabled = off,
 			desc = ns.L["In dungeons, raids and battlegrounds, temporarily hide OpenMap's friends, guild, transport and world quest markers. Party and raid members and other addons' maps and markers stay visible. Your marker settings are kept."] },

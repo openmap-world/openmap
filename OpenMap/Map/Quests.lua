@@ -24,6 +24,7 @@ local L = ns.L
 local function G(name) return _G[name] end
 
 mod.defaults.allQuests = true   -- the quests in your log from every zone (off: Blizzard's, the zone's own map only)
+mod.defaults.trackOnClick = false   -- a click on a quest's icon tracks the quest if it isn't tracked (Click, #645)
 
 local BADGE = { atlas = "UI-QuestPoi-QuestNumber", texture = "Interface\\GossipFrame\\ActiveQuestIcon", size = 22 }
 local IN_PROGRESS = { atlas = "Quest-In-Progress-Icon-yellow", texture = "Interface\\GossipFrame\\IncompleteQuestIcon", size = 16 }
@@ -228,13 +229,21 @@ end
 --   a quest ID OpenMap's code set, which Share passed to a protected call (#426).
 -- SUPER_TRACKING_CHANGED isn't synchronous: Blizzard's code answers it as its own. A quest that isn't tracked
 -- is left so (Blizzard's own icons track before they super-track): it's tracked from the quest log.
+-- Unless "Highlight quest in log on click" is on (trackOnClick, off by default: #645): with an addon that
+-- tracks only the zone's quests, most icons are an untracked quest's, and their click did nothing but glide.
+-- The first point above is why it's an option: it brings that AddQuestWatch call back for those who ask for it.
 local ZOOM_TO = 6
 local function Click(pin)
 	local q = pin.data
 	if not q then return end
-	if C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID
-		and C_QuestLog.GetQuestWatchType and C_QuestLog.GetQuestWatchType(q.id) then
-		ns.OutOfCombat("quest", function() pcall(C_SuperTrack.SetSuperTrackedQuestID, q.id) end)
+	if C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID and C_QuestLog.GetQuestWatchType then
+		local tracked = C_QuestLog.GetQuestWatchType(q.id) ~= nil   -- (0 is a watch type, automatic: tracked)
+		if tracked or mod.db.trackOnClick then
+			ns.OutOfCombat("quest", function()
+				if not tracked then pcall(C_QuestLog.AddQuestWatch, q.id) end
+				pcall(C_SuperTrack.SetSuperTrackedQuestID, q.id)
+			end)
+		end
 	end
 	Focus()                                         -- (at once: the redraw the event asks for comes later)
 	if S.GlideToWorld then S.GlideToWorld(pin.u, pin.v, ZOOM_TO) end
