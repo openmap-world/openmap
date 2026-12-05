@@ -36,6 +36,8 @@ map isn't showing.
 | `OM.GetView()` | the view's centre `u, v` and its zoom (1: the whole world fits) |
 | `OM.ShowWorld(u, v [, zoom])` | glides the stitched map there; false if it isn't showing |
 | `OM.Showing()` | (version 6) which of OpenMap's maps is on screen now: `"stitched"` (its usual map), `"pad"` (its controller view, with the game's Gamepad UI), or `false` (Blizzard's own map, or the map closed) |
+| `OM.GetPadMap()` | (version 7) controller canvas, its world map ID, centre `u, v` and zoom. Returns nil when the controller view is hidden. Attach a child to the canvas to keep an overlay aligned through pans and zooms |
+| `OM.PadCursorPosition()` | (version 7) world position `u, v` of the mouse on the visible controller view, or nil |
 
 ### Frames of your own on the world map's canvas
 

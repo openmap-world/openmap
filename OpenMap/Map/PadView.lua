@@ -435,7 +435,8 @@ local function ShowArea()
 	if not questID then questID, mapID = area.focusQ, area.focusM end
 	local known = questID and mapID and S.Rect(mapID)
 	if known and built and On() and view:IsShown() then
-		ShowAreaOn(area, canvas, canvas, (S.artTop or canvas:GetFrameLevel() + ART_RANGE) + 1, questID, mapID)
+		-- Leave a layer over the art for add-ons that draw under quest areas.
+		ShowAreaOn(area, canvas, canvas, (S.artTop or canvas:GetFrameLevel() + ART_RANGE) + 2, questID, mapID)
 	else
 		HideArea(area)
 	end
@@ -1103,6 +1104,17 @@ function mod.PadViewBuilt() return built end
 -- another addon's OnHide, run before this view's, the view isn't hidden yet. Not On(): the option turned
 -- off leaves the view up until the map closes)
 function mod.PadViewShown() return built and view ~= nil and view:IsShown() and map:IsShown() and true or false end
+
+function mod.PadMap()
+	if not mod.PadViewShown() then return end
+	return canvas, WORLD, u, v, zoom
+end
+
+function mod.PadMapCursor()
+	if not mod.PadViewShown() or not view:IsMouseOver() then return end
+	local x, y = Offset(GetCursorPosition())
+	return WorldAt(x, y)
+end
 -- for Dungeons.lua: this view is the map now (Blizzard's left as it is)
 function mod.PadViewOn() return built and On() end
 -- for the files whose pins are handed out again as they're redrawn (Stitch.lua's sets reuse their frames):

@@ -21,7 +21,7 @@ local _, ns = ...
 local S = ns.MapStitch
 local mod = ns:GetModule("worldmap")
 
-local API = { major = 1, version = 6 }
+local API = { major = 1, version = 7 }
 OpenMapAPI = API
 
 local CBH = LibStub and LibStub("CallbackHandler-1.0", true)
@@ -222,6 +222,16 @@ function API.Showing()
 	if mod.PadViewShown and mod.PadViewShown() then return "pad" end
 	local map = _G.WorldMapFrame      -- (OpenMap's usual map stays "stitched" while it's closed: not on screen then)
 	return API.IsStitched() and map ~= nil and map:IsShown() and "stitched" or false
+end
+
+-- (version 7) The controller canvas covers the world map ID's full rectangle and pans and
+-- scales with the view. Attach your own overlay as a child without changing the canvas.
+function API.GetPadMap()
+	if mod.PadMap then return mod.PadMap() end
+end
+
+function API.PadCursorPosition()
+	if mod.PadMapCursor then return mod.PadMapCursor() end
 end
 
 local showingWas = false

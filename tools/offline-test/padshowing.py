@@ -169,6 +169,25 @@ class PadShowingTests(unittest.TestCase):
         self.lua.execute("WorldMapFrame:Show() Tick()")
         self.assertEqual(self.told(), ["pad", "false", "pad"])
 
+    def test_pad_canvas_and_cursor_use_the_controller_world(self):
+        self.assertIsNone(self.ev("OM.GetPadMap()"))
+        self.assertIsNone(self.ev("OM.PadCursorPosition()"))
+        self.lua.execute("""
+            Open()
+            canvas, world, u, v, zoom = OM.GetPadMap()
+            assert(canvas and canvas ~= WorldMapFrame:GetCanvas())
+            assert(world == 947 and u >= 0 and u <= 1 and v >= 0 and v <= 1 and zoom > 0)
+            canvas:GetParent().IsMouseOver = function() return true end
+            GetCursorPosition = function() return 500, 300 end
+            local x, y = OM.PadCursorPosition()
+            assert(x == u and y == v)
+            WorldMapFrame:Hide()
+            assert(OM.GetPadMap() == nil and OM.PadCursorPosition() == nil)
+            WorldMapFrame:Show()
+            Tick()
+            assert(OM.GetPadMap() == canvas)
+        """)
+
     def test_it_isn_t_on_screen_once_the_map_is_hidden_whoever_asks_first(self):
         # (another addon's OnHide, hooked before the view's own: the view's frame isn't hidden yet)
         self.lua.execute("""
