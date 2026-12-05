@@ -393,6 +393,9 @@ local function Rows()
 	fromOptions(L["Lock the map window"], "lockWindow", Icon("INV_Misc_Map_01"))
 	-- (here too, not only in Options: a player thought it gone)
 	fromOptions(L["OpenMap's map with the Gamepad UI (test)"], "padView", Icon("INV_Misc_Map_01"))
+	if db.padView then
+		fromOptions(L["Jump when making a quest active with the mouse"], "padQuestMouseJump", Icon("INV_Misc_Map_01"))
+	end
 	rows[#rows + 1] = { L["Up close"] }
 	if TERRAIN then
 		rows[#rows + 1] = row(L["Terrain view"], nil, TERRAIN_ICON,
