@@ -211,6 +211,7 @@ class FirstCullTests(unittest.TestCase):
         self.assertEqual(self.calls(), ["zoom", "view update"])
 class ReopenViewTests(unittest.TestCase):
     def setUp(self):
+        reopen = WORLDMAP[WORLDMAP.index("local reopen = {}"):WORLDMAP.index("local viewFrame =")]
         start = WORLDMAP.index("function mod:OnMapHidden()")
         end = WORLDMAP.index("\n-- a map is about to show", start)
         self.lua = LuaRuntime(unpack_returned_tuples=True)
@@ -221,20 +222,47 @@ class ReopenViewTests(unittest.TestCase):
             active, shown = true, false
             live = { .4, .6, 12 }
             current = { .5, .5, 1 }  -- the canvas has reset as it closes
+            host = 1429
+            detailsShown, followMode = false, false
             map = {
                 IsShown = function() return shown end,
-                GetMapID = function() return 1429 end,
+                GetMapID = function() return host end,
+            }
+            QuestMapFrame = { DetailsFrame = { IsShown = function() return detailsShown end } }
+            ns = {
+                RegisterEvent = function(_, _, callback) onMouseDown = callback end,
+                UnregisterEvent = function() onMouseDown = nil end,
             }
             function View() return unpack(current) end
+            function FollowHere() return followMode end
+            function mod.GetReopenView() return "zoom" end
             function mod.RememberView(...) saved = { ... } end
             function mod.SavedView(mapID, onlySaved)
-                assert(onlySaved and (mapID == nil or mapID == 1429))
+                assert(onlySaved)
+                if mapID and mapID ~= 1429 then return end
                 return .5, .5, saved[3]
             end
             function mod.ShowNow(...) current = { ... } end
-            local anim, reopenTimer
-            local QuestMapFrame
-        """ + WORLDMAP[start:end])
+            local anim
+            local SWITCH_AFTER = .6
+        """ + reopen + WORLDMAP[start:end])
+        self.lua.execute("""
+            function OpenNormally()
+                mod:OnMapHidden()
+                shown = true
+                mod:OnMapShown()
+                mod:OnMapToggled()
+                RunTimers(.016)
+                assert(current[3] == 12)
+            end
+
+            function ResetOnAnotherHost()
+                host = 1413
+                current = { .5, .5, 1 }
+                mod.RetryOpeningView()
+                RunTimers(.016)
+            end
+        """)
 
     def test_close_saves_the_last_drawn_zoom_after_the_canvas_resets(self):
         self.lua.execute("""
@@ -257,6 +285,40 @@ class ReopenViewTests(unittest.TestCase):
             mod:OnMapShown()
             RunTimers(.016)
             assert(current[3] == 12 and rawget(_G, "live") == nil)
+        """)
+
+    def test_a_late_host_reset_keeps_the_zoom_on_the_normal_toggle(self):
+        self.lua.execute("""
+            OpenNormally()
+            ResetOnAnotherHost()
+            assert(current[3] == 12)
+        """)
+
+    def test_targeted_map_or_mouse_input_ends_recovery(self):
+        for interrupt in ("mod:OnMapTargeted(1413)", "onMouseDown()", "RunTimers(.7)"):
+            with self.subTest(interrupt=interrupt):
+                self.setUp()
+                self.lua.execute("OpenNormally(); " + interrupt)
+                self.lua.execute("ResetOnAnotherHost(); assert(current[3] == 1)")
+
+    def test_quest_details_defer_the_retry_until_they_close(self):
+        self.lua.execute("""
+            OpenNormally()
+            detailsShown = true
+            ResetOnAnotherHost()
+            assert(current[3] == 1)
+            detailsShown = false
+            mod.RetryOpeningView()
+            RunTimers(.016)
+            assert(current[3] == 12)
+        """)
+
+    def test_follow_mode_handles_its_own_late_reset(self):
+        self.lua.execute("""
+            followMode = true
+            OpenNormally()
+            ResetOnAnotherHost()
+            assert(current[3] == 1)
         """)
 
     def test_close_in_combat_saves_the_independent_view(self):
