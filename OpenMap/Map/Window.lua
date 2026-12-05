@@ -228,6 +228,16 @@ FillScreen = function()
 end
 
 local function Save()
+	local s = map.GetEffectiveScale and map:GetEffectiveScale()
+	local left, top = map.GetLeft and map:GetLeft(), map.GetTop and map:GetTop()
+	local uiLeft = UIParent and UIParent.GetLeft and UIParent:GetLeft()
+	local uiBottom = UIParent and UIParent.GetBottom and UIParent:GetBottom()
+	local uiScale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()
+	if left and top and s and s > 0 and uiLeft and uiBottom and uiScale then
+		local scale = uiScale / s
+		mod.db.window = { "TOPLEFT", "BOTTOMLEFT", left - uiLeft * scale, top - uiBottom * scale }
+		return
+	end
 	local point, _, relPoint, x, y = map:GetPoint(1)
 	if point then mod.db.window = { point, relPoint, x, y } end
 end
@@ -403,8 +413,14 @@ local function Grip(corner)
 		else
 			Clamp(w, h)
 			map:ClearAllPoints()
-			-- (offsets in the map's own units, as GetLeft gives)
-			map:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left and start.right - w or start.left, start.top)
+			-- (offsets in the map's own units, as GetLeft gives, relative to UIParent's origin)
+			local uiLeft = UIParent and UIParent.GetLeft and UIParent:GetLeft() or 0
+			local uiBottom = UIParent and UIParent.GetBottom and UIParent:GetBottom() or 0
+			local uiScale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or s
+			local parentScale = uiScale / s
+			local anchorX = (left and start.right - w or start.left) - uiLeft * parentScale
+			local anchorY = start.top - uiBottom * parentScale
+			map:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", anchorX, anchorY)
 		end
 		map:SetSize(w, h)
 		ours = false
