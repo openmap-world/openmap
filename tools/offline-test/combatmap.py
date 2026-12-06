@@ -414,6 +414,27 @@ class FollowModeTests(unittest.TestCase):
         self.assertIn("FollowScroll(fu, fv)", step)
         self.assertNotIn("ShowWorld(", step)
 
+    def test_quest_log_resize_centers_the_visible_player_without_changing_scale(self):
+        self.lua.execute("""
+            active, dungeon, detailsUp = true, false, false
+            live = { 0.5, 0.5, mapID = 1416, hu = 0.2, hv = 0.2 }
+            playerU, playerV = 0.45, 0.4
+            function map:IsShown() return true end
+            function InDungeon() return dungeon end
+            function PlayerWorld() return playerU, playerV end
+            QuestMapFrame = { DetailsFrame = { IsVisible = function() return detailsUp end } }
+        """ + function("mod.CenterPlayerAfterLogResize"))
+        self.lua.execute("mod.CenterPlayerAfterLogResize()")
+        self.assertEqual(self.lua.eval("sc.currentScrollX"), 0.9)
+        self.assertEqual(self.lua.eval("sc.currentScrollY"), 0.8)
+        self.assertNotIn("SetScale", list(self.lua.eval("written").values()))
+
+        for state in ("playerU = 0.9", "playerU = 0.45; detailsUp = true",
+                      "detailsUp = false; live.mapID = 1409", "live.mapID = 1416; fight = true"):
+            with self.subTest(state=state):
+                self.lua.execute(state + "; mod.CenterPlayerAfterLogResize()")
+                self.assertEqual(self.lua.eval("applied"), 1)
+
     def test_in_a_fight_the_own_view_alone(self):
         self.lua.execute("fight = true FollowScroll(0.2, 0.3)")
         self.assertEqual(len(self.lua.eval("written")), 0)          # (nothing of Blizzard's canvas)

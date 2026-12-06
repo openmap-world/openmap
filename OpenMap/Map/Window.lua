@@ -16,7 +16,8 @@ local L = ns.L
 local d = mod.defaults
 d.window = false                -- { point, relPoint, x, y } once moved
 d.windowScale = 1
-d.windowSize = false            -- { width, height } once resized (the map's own width: the quest log is added beside it)
+d.windowSize = false            -- { width, height } once resized (width excludes a side-by-side quest log)
+d.questLogOverlay = false
 d.fullWidth = true              -- the maximized map fills the screen's width (the stitched map has no edges to keep)
 d.chatOverMap = false           -- the chat windows over the full-screen map, to keep talking while it's open
 d.lockWindow = false            -- the title bar and corner grips hidden: the window isn't moved or sized by accident (#554)
@@ -125,15 +126,27 @@ local function Maximized()
 	return map.IsMaximized and map:IsMaximized()
 end
 
--- Blizzard's quest log is the window's side panel: it widens the window by the log's own width, the
--- map's room staying as it was. OpenMap's saved width is the map's, so the log goes beside the map,
--- the window grown by the log's width, instead of over it (a player's report, #327)
-local function LogWidth()
+-- Blizzard widens the window by the quest log's width when it shows the side panel.
+local function ShownLogWidth()
 	local log = map and map.QuestLog
 	if not log or not log:IsShown() or Maximized() then return 0 end
 	local w = map.questLogWidth
 	if not (w and w > 0) then w = log:GetWidth() end
 	return w and w > 0 and w or 0
+end
+
+local function LogWidth()
+	return mod.db.questLogOverlay and 0 or ShownLogWidth()
+end
+
+local function ValidWindowSize(size)
+	return type(size) == "table" and ns.Safe.Finite(size[1], size[2]) and size[1] >= 1 and size[2] >= 1
+end
+
+local function DefaultWindowSize()
+	if ValidWindowSize(blizzardSize) then return blizzardSize end
+	local w, h = map and map.minimizedWidth, map and map.minimizedHeight
+	if ns.Safe.Finite(w, h) and w > 0 and h > 0 then return { w, h } end
 end
 
 -- (in combat the map holds a protected pin, so placing, scaling or sizing it from here is refused, an
@@ -178,7 +191,7 @@ local function Apply(inside)
 	-- be put there every time it opens, blank: #260)
 	local w0, s0 = mod.db.window, mod.db.windowSize
 	if w0 and not ns.Safe.Finite(w0[3], w0[4]) then mod.db.window = false end
-	if s0 and not (ns.Safe.Finite(s0[1], s0[2]) and s0[1] >= 1 and s0[2] >= 1) then mod.db.windowSize = false end
+	if s0 and not ValidWindowSize(s0) then mod.db.windowSize = false end
 	if not ns.Safe.Finite(mod.db.windowScale) or mod.db.windowScale <= 0 then mod.db.windowScale = 1 end
 	ours = true
 	if not moveAny then
@@ -196,7 +209,8 @@ local function Apply(inside)
 		-- Blizzard opens it, once this is done; /openmap reset does the same, #375)
 		if w and OffScreen() then C_Timer.After(0, function() mod:ResetWindow() end) end
 	end
-	local size, refitted = mod.db.windowSize, false
+	local size = mod.db.windowSize or (mod.db.questLogOverlay and DefaultWindowSize())
+	local refitted = false
 	local extra = LogWidth()
 	if size and not InCombatLockdown() and (math.abs(map:GetWidth() - (size[1] + extra)) > 0.5 or math.abs(map:GetHeight() - size[2]) > 0.5) then
 		map:SetSize(size[1] + extra, size[2])
@@ -248,7 +262,8 @@ function mod:ResetWindow()
 	if map and not moveAny then
 		ours = true
 		map:SetScale(1)
-		if blizzardSize and not Maximized() then map:SetSize(blizzardSize[1] + LogWidth(), blizzardSize[2]) Refit() end
+		local size = DefaultWindowSize()
+		if size and not Maximized() then map:SetSize(size[1] + LogWidth(), size[2]) Refit() end
 		ours = false
 		if map:IsShown() and not InCombatLockdown() then HideUIPanel(map) ShowUIPanel(map) end
 	end
@@ -482,7 +497,7 @@ function mod:SetupWindow(worldMap)
 	-- With Move Any, leave position, scale and title bar to it; resizing is set up below.
 	-- With ClassicUI Forever's World map, the whole window is its (ClassicMapOn)
 	if classicMap then
-		if not Maximized() then blizzardSize = { map:GetWidth() - LogWidth(), map:GetHeight() } end
+		if not Maximized() then blizzardSize = { map:GetWidth() - ShownLogWidth(), map:GetHeight() } end
 	elseif not moveAny then
 		-- partly off the screen: sideways and down while some of it stays on, never up (its title bar is
 		-- what moves it; /openmap reset or the Look tab's Reset size and place bring it back). Clamped once
@@ -490,7 +505,7 @@ function mod:SetupWindow(worldMap)
 		-- yours saved: clamped from here, the window's anchor was OpenMap's for the session and Report AFK from a
 		-- group dot in a battleground was blocked (#472)
 		map:HookScript("OnSizeChanged", function() Clamp() end)
-		if not Maximized() then blizzardSize = { map:GetWidth() - LogWidth(), map:GetHeight() } end
+		if not Maximized() then blizzardSize = { map:GetWidth() - ShownLogWidth(), map:GetHeight() } end
 
 		-- the title bar: a strip along the top, clear of the corner buttons
 		handle = CreateFrame("Frame", nil, map)
@@ -763,20 +778,29 @@ SetupQuestLog = function()
 	if map.Maximize then hooksecurefunc(map, "Maximize", ShowToggle) end
 	if map.Minimize then hooksecurefunc(map, "Minimize", ShowToggle) end
 	local logRefitQueued = false
+	local logWasShown = Log():IsShown()
 	local function FlushLogRefit()
 		logRefitQueued = false
+		local logShown = Log():IsShown()
+		local changed = logShown ~= logWasShown
+		logWasShown = logShown
 		if not Maximized() and not InCombatLockdown() and map:IsShown() and map.UpdateSpacerFrameAnchoring and not LaidByBlizzard() then
-			-- (the window grown by the log's width, or back: beside the map, not over it)
+			-- Refit even when the window kept its size and only the log changed.
 			if not Apply() then
 				UpdateSpacer()
 				Refit()
+			end
+			if changed and mod.db.questLogOverlay and not classicMap and not Held() and mod.CenterPlayerAfterLogResize then
+				mod.CenterPlayerAfterLogResize()
 			end
 		end
 	end
 	local function OnLogToggle()
 		if toggle and toggle:IsShown() then toggle:Refresh() end
 		LayoutQuestCorner()
-		if not Maximized() and not InCombatLockdown() and map:IsShown() and map.UpdateSpacerFrameAnchoring and not logRefitQueued then
+		if Maximized() or InCombatLockdown() or not map:IsShown() or not map.UpdateSpacerFrameAnchoring then
+			logWasShown = Log():IsShown()
+		elseif not logRefitQueued then
 			logRefitQueued = true
 			C_Timer.After(0, FlushLogRefit)
 		end
@@ -850,6 +874,24 @@ function mod:WindowOptions(opts, get, set, off)
 	opts.lockWindow = { type = "toggle", name = L["Lock the map window"], order = 25.5, get = get,
 		set = function(info, v) set(info, v) ShowMovers() end, disabled = function() return off() or classicMap end,
 		desc = L["The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it."] }
+	opts.questLogOverlay = { type = "toggle", name = L["Overlay quest log"], order = 25.75, get = get,
+		disabled = function() return off() or classicMap end,
+		set = function(info, v)
+			if off() or classicMap or mod.db.questLogOverlay == v then return end
+			local logWidth = ShownLogWidth()
+			local size = mod.db.windowSize or DefaultWindowSize()
+			-- Keep the same outer width when switching layouts with the log open.
+			if logWidth > 0 and ValidWindowSize(size) then
+				local width = math.max(MIN_W, size[1] + (v and logWidth or -logWidth))
+				mod.db.windowSize = { width, size[2] }
+			end
+			set(info, v)
+			if map and map:IsShown() and not Maximized() and not Held() and not LaidByBlizzard() then
+				if InCombatLockdown() then afterCombatRefit = true
+				elseif not Apply() then UpdateSpacer() Refit() end
+			end
+		end,
+		desc = L["Show the quest log over the windowed map and keep the window the same size."] }
 	opts.resetWindow = { type = "execute", name = L["Reset size and place"], order = 26, disabled = moved,
 		func = function() mod:ResetWindow() end }
 end

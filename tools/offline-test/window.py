@@ -133,6 +133,11 @@ PRELUDE = '''
         end
         function testMap:IsMaximized() return false end
         function testMap:UpdateSpacerFrameAnchoring() table.insert(self.calls, "Spacer") end
+        function testMap:SetQuestLogPanelShown(shown)
+            self:SetWidth(702 + (shown and self.questLogWidth or 0))
+            testLog:SetShown(shown)
+            testLog.scripts[shown and "OnShow" or "OnHide"](testLog)
+        end
 
         mod = {
             defaults = {},
@@ -155,6 +160,83 @@ def load_window():
 
 
 class WindowTests(unittest.TestCase):
+    def test_overlaid_log_keeps_saved_outer_size_after_resize_and_toggle(self):
+        lua = load_window()
+        result = lua.execute('''
+        mod.db.questLogOverlay = true
+        testLog:Hide()
+        local recentered = 0
+        function mod.CenterPlayerAfterLogResize()
+            assert(testMap.calls[#testMap.calls] == "Refit")
+            recentered = recentered + 1
+        end
+        mod:SetupWindow(testMap)
+        testMap.scripts.OnShow(testMap)
+        testMap:SetQuestLogPanelShown(true)
+        local openedWidth = testMap:GetWidth()
+
+        local grip = RightGrip()
+        grip.scripts.OnMouseDown(grip)
+        cursorX, cursorY = 620, 260
+        grip.scripts.OnUpdate(grip)
+        grip.scripts.OnMouseUp(grip)
+        local before = { testMap:GetPoint() }
+        local resizedWidth, resizedHeight = testMap:GetSize()
+
+        testMap:SetQuestLogPanelShown(false)
+        local closedWidth, closedHeight = testMap:GetSize()
+        testMap:SetQuestLogPanelShown(true)
+        local reopenedWidth, reopenedHeight = testMap:GetSize()
+        local after = { testMap:GetPoint() }
+        local sameAnchor = true
+        for i = 1, 5 do sameAnchor = sameAnchor and before[i] == after[i] end
+        testLog.scripts.OnShow(testLog) -- Another layout pass with the log still open.
+        return openedWidth, resizedWidth, resizedHeight, closedWidth, closedHeight,
+            reopenedWidth, reopenedHeight, mod.db.windowSize[1], sameAnchor, recentered
+        ''')
+        self.assertEqual(result, (900, 1020, 660, 1020, 660, 1020, 660, 1020, True, 3))
+
+    def test_switching_layouts_with_log_open_preserves_outer_width(self):
+        lua = load_window()
+        result = lua.execute('''
+        mod.db.questLogOverlay = false
+        local recentered = 0
+        function mod.CenterPlayerAfterLogResize() recentered = recentered + 1 end
+        mod:SetupWindow(testMap)
+        testMap.scripts.OnShow(testMap)
+        local opts = {}
+        mod:WindowOptions(opts, function(info) return mod.db[info[1]] end,
+            function(info, value) mod.db[info[1]] = value end, function() return false end)
+        local initialWidth = testMap:GetWidth()
+
+        opts.questLogOverlay.set({ "questLogOverlay" }, true)
+        local overlaySaved = mod.db.windowSize[1]
+        testMap:SetQuestLogPanelShown(false)
+        local overlayClosed = testMap:GetWidth()
+        testMap:SetQuestLogPanelShown(true)
+        opts.questLogOverlay.set({ "questLogOverlay" }, false)
+        local besideSaved = mod.db.windowSize[1]
+        local besideOpen = testMap:GetWidth()
+        testMap:SetQuestLogPanelShown(false)
+        return initialWidth, overlaySaved, overlayClosed, besideSaved, besideOpen, testMap:GetWidth(), recentered
+        ''')
+        self.assertEqual(result, (1200, 1200, 1200, 900, 1200, 900, 2))
+
+    def test_overlay_without_custom_size_uses_the_native_map_width(self):
+        lua = load_window()
+        result = lua.execute('''
+        mod.db.windowSize, mod.db.questLogOverlay = false, true
+        testMap.width = 702 + testMap.questLogWidth
+        mod:SetupWindow(testMap)
+        testMap.scripts.OnShow(testMap)
+        local openedWidth = testMap:GetWidth()
+        testMap:SetQuestLogPanelShown(false)
+        local closedWidth = testMap:GetWidth()
+        testMap:SetQuestLogPanelShown(true)
+        return openedWidth, closedWidth, testMap:GetWidth(), mod.db.windowSize
+        ''')
+        self.assertEqual(result, (702, 702, 702, False))
+
     def test_spacer_anchoring_and_clamp_order(self):
         lua = load_window()
         apply_calls, log_calls, combat_calls, drag_calls, closed_width, open_width, saved_width = lua.execute('''

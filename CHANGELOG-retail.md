@@ -1,5 +1,13 @@
 # OpenMap changelog
 
+## Unreleased
+
+### New
+
+- **Overlay quest log** keeps the windowed map at a fixed size when the quest log opens or closes.
+  Players already in view stay centred at the same zoom. The option is off by default and is available
+  under "The map" in the map menu and in Options (#686).
+
 ## v0.8.17 (2026-12-05)
 
 ### New
