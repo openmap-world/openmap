@@ -1055,13 +1055,15 @@ viewFrame:SetScript("OnUpdate", Ours("view update", function(self)
 	local u, v, zoom = View()
 	local w, h = sc:GetWidth(), sc:GetHeight()
 	local pu, pv = PerPx(zoom)
+	local hu, hv = w / 2 * pu, h / 2 * pv
 	local g, t0 = Before(), Clock()
-	local applied = S.SetView(u, v, w / 2 * pu, h / 2 * pv, zoom * DetailK(), zoom / (ns.ClientMaps and ns.ClientMaps.zoom or 1), not live)
+	local applied = S.SetView(u, v, hu, hv, zoom * DetailK(), zoom / (ns.ClientMaps and ns.ClientMaps.zoom or 1), not live)
 	After("close-up", g)
 	Clocked("OpenMap's view update", t0)
 	if not applied then return end
 	live = live or {}                             -- (kept: the view updates every frame of a pan)
 	live[1], live[2], live[3], live[4], live[5] = u, v, zoom, w, h
+	live.hu, live.hv = hu, hv
 	live.mapID = map:GetMapID()
 	if mod.OnViewMoved then mod.OnViewMoved() end   -- (API.lua: other addons told, a few times a second at most)
 end))
@@ -2376,6 +2378,20 @@ function mod.ViewHalfExtents(zoom)
 	local pu, pv = PerPx(zoom)
 	return sc:GetWidth() / 2 * pu, sc:GetHeight() / 2 * pv
 end
+
+function mod.CenterPlayerAfterLogResize()
+	if not active or not live or not map:IsShown() or live.mapID ~= map:GetMapID()
+		or anim or InCombatLockdown() or InDungeon() then return end
+	local details = QuestMapFrame and QuestMapFrame.DetailsFrame
+	if details and details:IsVisible() then return end
+	local u, v = PlayerWorld()
+	-- A log toggle keeps the player in view without pulling a browsed map away.
+	if ns.Safe.Finite(u, v, live.hu, live.hv)
+		and math.abs(u - live[1]) <= live.hu and math.abs(v - live[2]) <= live.hv then
+		FollowScroll(u, v)
+	end
+end
+
 -- Follow mode (Nav.lua's Find me; a right-click on Find me or /openmap follow turns it off or on altogether)
 function mod.SetFollowing(on) following = on and mod.db.followPlayer == true and PlayerWorldNow() ~= nil or false end
 function mod.Following() return following and FollowHere() end
