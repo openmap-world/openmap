@@ -1,5 +1,13 @@
 # OpenMap changelog
 
+## Unreleased
+
+### Fixed
+
+- **No huge city name under the cursor up close**: zoomed in on a capital, with the mouse over it, the zone's hover
+  highlight showed its banner for the city ("ORGRIMMAR" on Durotar's) across the city's own map and its own name.
+  The highlight now stays off over a city once its own map is in. By cscoder69.
+
 ## v0.8.17 (2026-12-05)
 
 ### New

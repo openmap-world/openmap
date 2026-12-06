@@ -1496,6 +1496,8 @@ local function FindZoneHighlight(pin, u, v, host)
 	end
 	local l, r, t, b = S.Rect(cont or WORLD)
 	if not cont or not l then return end
+	-- (none over a city whose own map is in: the zone's highlight paints its banner for the city, huge there)
+	if S.CityOver and S.CityOver(u, v) then return end
 	local x, y = FromWorld(cont, u, v)
 	local fid, atlas, tx, ty, w, ht, left, top = C_Map.GetMapHighlightInfoAtPosition(cont, x, y)
 	if not ((fid and fid > 0) or atlas) or not w or w <= 0 or ht <= 0 then return end

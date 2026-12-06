@@ -135,5 +135,16 @@ class HighlightTests(unittest.TestCase):
         self.assertAlmostEqual(self.frame().x, 750, 6)      # (the host changed: placed again)
 
 
+    def test_none_over_a_city_whose_map_is_in(self):
+        # (Durotar's highlight has its "ORGRIMMAR" banner painted in: over the city's own map, its name, it
+        # showed huge. Stitch's S.CityOver: a city's map half faded in or more under the cursor)
+        self.lua.execute("cityIn = false S.CityOver = function(u, v) return cityIn end")
+        self.assertTrue(self.frame().shown, "the zone's glow before the city's map is in")
+        self.lua.execute("cityIn = true scale = 3")
+        self.assertFalse(self.frame().shown, "the zone's glow over a city whose own map is in")
+        self.lua.execute("cityIn = false scale = 2")
+        self.assertTrue(self.frame().shown, "the zone's glow once out of the city again")
+
+
 if __name__ == "__main__":
     unittest.main()

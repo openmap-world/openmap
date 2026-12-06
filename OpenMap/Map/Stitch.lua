@@ -2227,6 +2227,19 @@ function S.ApplyCities()
 	end
 end
 
+-- whether a city's own map is in (half faded in or more) under the world point u, v: the zone's hover
+-- highlight goes there (WorldMap.lua): Blizzard's highlight of Durotar, say, has its "ORGRIMMAR" banner in
+-- it, which showed huge over the city's own map and its own name
+function S.CityOver(u, v)
+	for _, c in ipairs(cities) do
+		if (c.alpha or 0) >= 0.5 then
+			local l, r, t, b = S.Rect(c.mapID)
+			if l and u >= l and u <= r and v >= t and v <= b then return true end
+		end
+	end
+	return false
+end
+
 function S.SetZoom(zoom, scale)
 	if not root then return end
 	Step()
