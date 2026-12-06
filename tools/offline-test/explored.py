@@ -302,6 +302,7 @@ class ServiceDiscoveryTests(unittest.TestCase):
             function Shown(kind) return sets["tf_" .. kind].pins[1]:IsShown() end
             function Kinds() return mod.TOWNSFOLK end
             function Mod() return mod end
+            function InitDB() ns:InitDB() end
         """, ns)
         lua.execute((ADDON / "Map" / "Townsfolk.lua").read_text(encoding="utf-8"), "OpenMap", ns)
         return lua
@@ -359,6 +360,98 @@ class ServiceDiscoveryTests(unittest.TestCase):
                 end
             end
             assert(n == 14, n)
+        """)
+
+    # A trainer whose subname Questie translated (koKR's "연금술 전문가"): the English words find no
+    # profession in it, and every profession trainer went under "Other trainers" (#661)
+    TRANSLATED = r"""
+        -- (the stub's bit.band gives nil, which matches every flag: the vendor would be a trainer)
+        bit = { band = function(a, b) local r, p = 0, 1 while a > 0 and b > 0 do if a % 2 == 1 and b % 2 == 1 then r = r + p end a, b, p = math.floor(a / 2), math.floor(b / 2), p * 2 end return r end }
+        local npc = provider.db.NPCPointers
+        npc[5] = { name = "Alchemist (koKR)", subName = "연금술 전문가", npcFlags = 4, friendlyToFaction = "A",
+            spawns = { [12] = { { 25, 50 } } } }
+        function Pins(kind) return sets["tf_" .. kind] and #sets["tf_" .. kind].pins or 0 end
+        function Trainers()
+            local mod = Mod()
+            mod.db.foundOnly = false
+            mod.db.townsfolk.prof_alchemy, mod.db.townsfolk.profTrainer = true, true
+            mod:RefreshTownsfolk()
+        end
+    """
+
+    def with_questie(self, lists):
+        lua = self.session()
+        lua.execute(self.TRANSLATED + r"""
+            questieTownsfolk = { professionTrainers = %s }
+            questieModules = { QuestieDB = provider.db, ZoneDB = provider.zones, Townsfolk = questieTownsfolk }
+            QuestieLoader = { ImportModule = function(_, name) return questieModules[name] end }
+            InitDB()
+            Mod():SetupTownsfolk(map)
+            map:Show()
+        """ % lists)
+        return lua
+
+    def test_profession_trainers_by_questies_lists_on_any_client(self):
+        self.with_questie("{ [171] = { 5 }, [164] = {} }").execute("""
+            Trainers() RunTimers(0)
+            assert(Pins("prof_alchemy") == 2, Pins("prof_alchemy"))   -- (5 by Questie's list, 4 by its English subname)
+            assert(Pins("profTrainer") == 0, Pins("profTrainer"))
+            assert(#ERRORS == 0, ERRORS[1])
+        """)
+
+    def test_profession_trainers_wait_for_questies_lists(self):
+        # (Questie fills them a step after its database: built by subname then, they'd stay wrong)
+        self.with_questie("{}").execute("""
+            Trainers() RunTimers(0)
+            assert(Pins("prof_alchemy") == 0 and Pins("profTrainer") == 0, "not built before the lists")
+            questieTownsfolk.professionTrainers = { [171] = { 5 } }
+            RunTimers(2)
+            assert(Pins("prof_alchemy") == 2 and Pins("profTrainer") == 0, Pins("profTrainer"))
+            assert(#ERRORS == 0, ERRORS[1])
+        """)
+
+    def test_profession_trainers_wait_for_questies_lists_after_a_slow_database(self):
+        # (the database's retries are counted apart: past PROF_WAIT of them, the lists got no wait at all)
+        self.with_questie("{}").execute("""
+            local db = questieModules.QuestieDB
+            questieModules.QuestieDB = {}               -- (Questie's database still loading)
+            Trainers() RunTimers(12)
+            assert(Pins("prof_alchemy") == 0, "nothing before the database")
+            questieModules.QuestieDB = db
+            RunTimers(2)
+            assert(Pins("prof_alchemy") == 0 and Pins("profTrainer") == 0, "the lists waited for")
+            questieTownsfolk.professionTrainers = { [171] = { 5 } }
+            RunTimers(2)
+            assert(Pins("prof_alchemy") == 2 and Pins("profTrainer") == 0, Pins("profTrainer"))
+            assert(#ERRORS == 0, ERRORS[1])
+        """)
+
+    def test_profession_trainers_wait_leaves_the_database_its_tries(self):
+        # (waiting for the lists isn't the database missing: 26 database tries + 5 waits still build)
+        self.with_questie("{}").execute("""
+            local db = questieModules.QuestieDB
+            questieModules.QuestieDB = {}
+            Trainers() RunTimers(52)
+            questieModules.QuestieDB = db
+            RunTimers(30)
+            assert(Pins("prof_alchemy") == 1 and Pins("profTrainer") == 1, "built by subname after the wait")
+            assert(#ERRORS == 0, ERRORS[1])
+        """)
+
+    def test_profession_trainers_by_subname_once_the_lists_dont_come(self):
+        self.with_questie("{}").execute("""
+            Trainers() RunTimers(30)
+            assert(Pins("prof_alchemy") == 1 and Pins("profTrainer") == 1, "the English subname's, the other's")
+            assert(#ERRORS == 0, ERRORS[1])
+        """)
+
+    def test_profession_trainers_by_the_clients_own_names_without_questie(self):
+        # (the standalone QuestieDB, a provider: no lists; the profession's name in the client's language)
+        self.session().execute(self.TRANSLATED + """
+            C_TradeSkillUI = { GetTradeSkillDisplayName = function(skill) return ({ [171] = "연금술" })[skill] end }
+            Start() Trainers() RunTimers(0)
+            assert(Pins("prof_alchemy") == 2 and Pins("profTrainer") == 0, Pins("profTrainer"))
+            assert(#ERRORS == 0, ERRORS[1])
         """)
 
     def test_modern_trainer_icons_an_option_off_by_default(self):

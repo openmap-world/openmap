@@ -145,8 +145,28 @@ local PROF_WORDS = {
 	{ "fishing", "fishing" }, { "fisherman", "fishing" },
 	{ "first aid", "firstaid" }, { "physician", "firstaid" },
 }
+-- the professions by skill line, as Questie keys its trainer lists (QuestieProfessions.professionKeys)
+local SKILL_PROF = {
+	[171] = "alchemy", [164] = "blacksmithing", [333] = "enchanting", [202] = "engineering",
+	[182] = "herbalism", [165] = "leatherworking", [186] = "mining", [393] = "skinning",
+	[197] = "tailoring", [185] = "cooking", [356] = "fishing", [129] = "firstaid",
+}
+-- the professions' names in the client's language, looked for as well: Questie translates the
+-- subnames on other clients ("연금술 전문가" on koKR, #661), where the English words find nothing
+local localWords
 local function ProfOf(sub)
 	for _, w in ipairs(PROF_WORDS) do
+		if sub:find(w[1], 1, true) then return w[2] end
+	end
+	if not localWords then
+		localWords = {}
+		local Name = C_TradeSkillUI and C_TradeSkillUI.GetTradeSkillDisplayName
+		for skill, prof in pairs(Name and SKILL_PROF or {}) do
+			local ok, n = pcall(Name, skill)
+			if ok and type(n) == "string" and n ~= "" then localWords[#localWords + 1] = { n:lower(), prof } end
+		end
+	end
+	for _, w in ipairs(localWords) do
 		if sub:find(w[1], 1, true) then return w[2] end
 	end
 end
@@ -180,6 +200,28 @@ function mod.HasTownsfolk()
 		or (loaded and loaded("Questie")) and true or false
 end
 
+-- Questie's own lists of each profession's trainers (its ProfessionTrainers files), by NPC: the same
+-- on every client, so they come before the subname. nil: no such lists (no Questie, an older one, a
+-- provider); false: Questie has them but hasn't filled them yet (it does, a step after its database)
+local function QuestieProfTrainers()
+	if provider then return nil end
+	local loader = _G.QuestieLoader
+	if not loader then return nil end
+	local ok, tf = pcall(loader.ImportModule, loader, "Townsfolk")
+	local lists = ok and type(tf) == "table" and tf.professionTrainers
+	if type(lists) ~= "table" then return nil end
+	local byNpc, any = {}, false
+	for skill, ids in pairs(lists) do
+		local prof = SKILL_PROF[skill]
+		if prof and type(ids) == "table" then
+			for _, id in ipairs(ids) do byNpc[id], any = prof, true end
+		end
+	end
+	return any and byNpc or false
+end
+local PROF_WAIT = 5             -- tries (2 s apart) the trainers wait for Questie's lists, then go by subname
+local profTries = 0             -- (counted apart from `tries`: a slow database doesn't cut the wait short,
+                                -- and the wait doesn't use up the database's 30 tries)
 local function Questie()
 	if provider then return provider.db, provider.zones end
 	local loader = _G.QuestieLoader
@@ -274,6 +316,18 @@ end
 local function Build(kinds, done)
 	local QDB, ZoneDB = Questie()
 	if not QDB then return done(false) end
+	-- (the profession trainers, by Questie's lists: a little while for them if they're not filled yet)
+	local profOfNpc
+	for _, k in ipairs(kinds) do
+		if k.prof or k.profession then
+			profOfNpc = QuestieProfTrainers()
+			if profOfNpc == false and profTries < PROF_WAIT then
+				profTries = profTries + 1
+				return done(false, true)
+			end
+			break
+		end
+	end
 	local flags = QDB.npcFlags or {}
 	local faction = UnitFactionGroup("player") == "Horde" and "H" or "A"
 	local myClass = select(2, UnitClass("player"))
@@ -371,6 +425,7 @@ local function Build(kinds, done)
 	local needRank = false
 	for _, k in ipairs(kinds) do if k.rare then needRank = true end end
 	local function TrainerOf(id)
+		if profOfNpc and profOfNpc[id] then return "prof", profOfNpc[id] end
 		local sub = (QDB.QueryNPCSingle(id, "subName") or ""):lower()
 		for _, c in ipairs(classNames) do
 			if sub:find(c[1], 1, true) then return "class", c[2] end
@@ -494,7 +549,7 @@ function mod:RefreshTownsfolk()
 	end
 	building = true
 	for _, k in ipairs(todo) do built[k.key] = true end
-	Build(todo, function(ok)
+	Build(todo, function(ok, waiting)
 		building = false
 		if not ok then
 			-- Questie's database isn't ready yet (it loads after login), or a build failed: try again shortly
@@ -503,7 +558,8 @@ function mod:RefreshTownsfolk()
 				local set = S.GetPinSet("tf_" .. k.key)
 				if set then S.ClearPinSet(set) end
 			end
-			tries = tries + 1
+			-- (`waiting`: the database is there, the profession lists not yet: profTries counts those)
+			if not waiting then tries = tries + 1 end
 			if tries <= 30 then C_Timer.After(2, function() self:RefreshTownsfolk() end)
 			else ns:Print(ns.L["World map: townsfolk and rares need Questie's database, which isn't available."]) end
 			return
