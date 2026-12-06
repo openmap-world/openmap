@@ -1,5 +1,14 @@
 # OpenMap changelog
 
+## Unreleased
+
+### Improved
+
+- **A smoother map on a Simplified Chinese client**: the zones' art from further out is drawn from tiles baked
+  from the zhCN client's own maps, place names and city banners in Chinese, as on an English, a German, a
+  Brazilian Portuguese or a Russian client (it was every zone's art drawn live, #287). (New textures: restart
+  the game.)
+
 ## v0.8.17 (2026-12-05)
 
 ### New
