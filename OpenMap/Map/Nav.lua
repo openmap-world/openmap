@@ -429,14 +429,75 @@ function mod.WaypointPoint()
 	if own then return own[1], own[2], own[3], true end
 end
 
+-- Shortest Path Forever borrows the game's user waypoint for its active guide and hides Blizzard's
+-- own map pin for it so its gold destination pin stands alone. Mirroring that borrowed waypoint here
+-- makes Shortest Path stand its pin down to avoid stacking two pins, leaving only OpenMap's generic
+-- "Waypoint" pin after a short delay (#702). Skip the mirror while Shortest Path's active guide owns
+-- the tracked waypoint on the stitched map; OpenMap's own pins ("OpenMap:Pin") are already handled
+-- above by mod.PinAt.
+local SPF_WORLD_NEAR = 2e-4     -- (stitched world coords: absorbs city-vs-zone projection rounding)
+local spfSubscribed, spfHidden = false, false
+
+local function SameShortestPathPlace(mapID, x, y, place)
+	if type(place) ~= "table" then return false end
+	local pm, px, py = Safe.Value(place.map), Safe.Value(place.x), Safe.Value(place.y)
+	if type(pm) ~= "number" or type(px) ~= "number" or type(py) ~= "number" then return false end
+	if pm == mapID then return math.abs(px - x) < NEAR and math.abs(py - y) < NEAR end
+	if not (S.Rect(pm) and mod.ToWorld) then return false end
+	local u1, v1 = mod.ToWorld(mapID, x, y)
+	local u2, v2 = mod.ToWorld(pm, px, py)
+	return u1 ~= nil and u2 ~= nil and math.abs(u1 - u2) < SPF_WORLD_NEAR and math.abs(v1 - v2) < SPF_WORLD_NEAR
+end
+
+local function WatchShortestPath(api)
+	if spfSubscribed or type(api.Subscribe) ~= "function" then return end
+	local ok = pcall(api.Subscribe, function(changes)
+		if type(changes) ~= "table" then return end
+		if changes.active or changes.started or changes.changed or changes.ended or changes.stop
+			or ((changes.guidance or changes.replan) and not spfHidden) then
+			if spfHidden or BlizzardPin() then RefreshWaypoint() end
+		end
+	end)
+	if ok then spfSubscribed = true end
+end
+
+local function ShortestPathWaypoint(mapID, x, y)
+	if not (mod.IsStitched and mod.IsStitched()) then return false end
+	local api = _G.ShortestPathForever and _G.ShortestPathForever.API
+	if type(api) ~= "table" then return false end
+	if api.version ~= nil and api.version ~= 1 and api.version ~= 2 then return false end
+	WatchShortestPath(api)
+	if Followed() ~= true then return false end
+	if type(api.Active) ~= "function" then return false end
+	local ok, active = pcall(api.Active)
+	if not (ok and active == true) then return false end
+	if type(api.Journey) == "function" then
+		local jok, j = pcall(api.Journey)
+		if jok and type(j) == "table" then
+			if j.owner == "OpenMap:Pin" or j.guided == false then return false end
+			if SameShortestPathPlace(mapID, x, y, j.goal) then return true end
+		end
+	end
+	if type(api.Guidance) == "function" then
+		local gok, g = pcall(api.Guidance)
+		if gok and type(g) == "table" then
+			if g.owner == "OpenMap:Pin" then return false end
+			if SameShortestPathPlace(mapID, x, y, g.point) then return true end
+		end
+	end
+	return false
+end
+
 function RefreshWaypoint()
 	if not wpSet then return end
+	spfHidden = false
 	S.ClearPinSet(wpSet)
 	if mod.RefreshPins then mod.RefreshPins() end
 	local mapID, x, y, own = mod.WaypointPoint()
 	HideBlizzardPin()
 	if not mapID or not S.Rect(mapID) then return end
 	if mod.PinAt and mod.PinAt(mapID, x, y) then return end   -- (the pin shows it, as tracked)
+	if not own and ShortestPathWaypoint(mapID, x, y) then spfHidden = true return end
 	local u, v = mod.ToWorld(mapID, x, y)
 	local idle = not own and Followed() == false
 	local pin = S.AddPin(wpSet, u, v, idle and WAYPOINT_IDLE or WAYPOINT)

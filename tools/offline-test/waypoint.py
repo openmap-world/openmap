@@ -184,5 +184,157 @@ class WaypointMetersTests(unittest.TestCase):
         self.assertFalse(lua.eval("mod.SetupWaypointMeters()"))
 
 
+class ShortestPathWaypointTests(unittest.TestCase):
+    """Shortest Path Forever borrows the game's user waypoint for its active guide (#702):
+    OpenMap skips mirroring that borrowed waypoint on the stitched map so SPF keeps its own
+    gold destination pin instead of standing it down for OpenMap's generic Waypoint pin."""
+
+    def setUp(self):
+        start = NAV.index("local wpSet, RefreshWaypoint")
+        end = NAV.index("-- the waypoint followed to a point on a map")
+        self.lua = LuaRuntime(unpack_returned_tuples=True)
+        self.lua.execute(r"""
+            Enum = { UIMapType = { Continent = 2, Zone = 3 } }
+            function InCombatLockdown() return false end
+            function IsControlKeyDown() return false end
+            function IsAltKeyDown() return false end
+            function IsModifiedClick() return false end
+            ns = { Client = "Forever", OutOfCombat = function(_, fn) fn() end }
+            L = setmetatable({}, { __index = function(_, k) return k end })
+            function Gold(s) return s end
+            Safe = {
+                Value = function(v) return v end,
+                XY = function(p) return p.x, p.y end,
+            }
+            wp = { 1431, 0.5, 0.5 }
+            tracked, stitched, pinned = true, true, false
+            shown, hides, subscribes = nil, 0, 0
+            spfActive, spfJourney, spfGuidance, spfVersion, spfCallback = true, nil, nil, 2, nil
+            C_Map = {
+                HasUserWaypoint = function() return wp ~= nil end,
+                GetUserWaypoint = function() return wp and { uiMapID = wp[1], position = { x = wp[2], y = wp[3] } } end,
+                GetMapInfo = function() return { mapType = 3, name = "Duskwood" } end,
+            }
+            C_SuperTrack = { IsSuperTrackingUserWaypoint = function() return tracked end }
+            S = {
+                WORLD = 947,
+                Rect = function() return 0, 1, 0, 1 end,
+                ClearPinSet = function() shown = nil end,
+                AddPin = function(_, u, v, look) shown = { u = u, v = v, look = look } return { SetScript = function() end } end,
+            }
+            map = {
+                IsShown = function() return true end,
+                EnumeratePinsByTemplate = function()
+                    local done = false
+                    return function()
+                        if done then return nil end
+                        done = true
+                        return { Hide = function() hides = hides + 1 end }
+                    end
+                end,
+            }
+            sc = {}
+            mod = {
+                db = {},
+                char = {},
+                IsStitched = function() return stitched end,
+                PinAt = function() return pinned end,
+                -- map 1453 (Stormwind) and 1429 (Elwynn) map the same world point differently
+                ToWorld = function(id, x, y)
+                    if id == 1453 then return 0.70 + x * 0.01, 0.60 + y * 0.01 end
+                    if id == 1429 then return 0.68 + x * 0.05, 0.58 + y * 0.05 end
+                    return x, y
+                end,
+            }
+            ShortestPathForever = {
+                API = {
+                    version = 2,
+                    Active = function() return spfActive end,
+                    Journey = function() return spfJourney end,
+                    Guidance = function() return spfGuidance end,
+                    Subscribe = function(fn) subscribes = subscribes + 1 spfCallback = fn end,
+                },
+            }
+        """)
+        self.lua.execute(NAV[start:end] + "\n_G.RefreshWaypoint = RefreshWaypoint\nwpSet = {}\n")
+
+    def test_hides_mirror_for_active_goal_waypoint(self):
+        self.lua.execute("""
+            spfJourney = { owner = nil, guided = true, goal = { map = 1431, x = 0.5, y = 0.5 } }
+            RefreshWaypoint()
+        """)
+        self.assertIsNone(self.lua.eval("shown"))
+        self.assertEqual(self.lua.eval("hides"), 1)
+        self.assertEqual(self.lua.eval("subscribes"), 1)
+
+    def test_hides_mirror_for_active_guidance_bend(self):
+        self.lua.execute("""
+            spfJourney = { owner = nil, guided = true, goal = { map = 1431, x = 0.8, y = 0.8 } }
+            spfGuidance = { owner = nil, point = { map = 1431, x = 0.5, y = 0.5 } }
+            RefreshWaypoint()
+        """)
+        self.assertIsNone(self.lua.eval("shown"))
+
+    def test_matches_across_overlapping_city_and_zone_maps(self):
+        # (1453 at 0.5,0.5 -> u=0.705, v=0.605; 1429 at 0.5,0.5 -> u=0.705, v=0.605)
+        self.lua.execute("""
+            wp = { 1429, 0.5, 0.5 }
+            spfJourney = { owner = nil, guided = true, goal = { map = 1453, x = 0.5, y = 0.5 } }
+            RefreshWaypoint()
+        """)
+        self.assertIsNone(self.lua.eval("shown"))
+
+    def test_restores_pin_when_journey_ends(self):
+        self.lua.execute("""
+            spfJourney = { owner = nil, guided = true, goal = { map = 1431, x = 0.5, y = 0.5 } }
+            RefreshWaypoint()
+            assert(shown == nil)
+            spfActive = false
+            spfJourney = nil
+            spfCallback({ ended = 1, active = false })
+        """)
+        self.assertIsNotNone(self.lua.eval("shown"))
+
+    def test_keeps_untracked_or_unrelated_player_waypoint(self):
+        self.lua.execute("""
+            spfJourney = { owner = nil, guided = true, goal = { map = 1431, x = 0.5, y = 0.5 } }
+            tracked = false
+            RefreshWaypoint()
+        """)
+        self.assertIsNotNone(self.lua.eval("shown"))
+        self.lua.execute("""
+            tracked = true
+            wp = { 1431, 0.2, 0.2 }
+            RefreshWaypoint()
+        """)
+        self.assertIsNotNone(self.lua.eval("shown"))
+
+    def test_keeps_pin_for_openmap_pin_owner_or_unstitched_view(self):
+        self.lua.execute("""
+            spfJourney = { owner = "OpenMap:Pin", guided = true, goal = { map = 1431, x = 0.5, y = 0.5 } }
+            RefreshWaypoint()
+        """)
+        self.assertIsNotNone(self.lua.eval("shown"))
+        self.lua.execute("""
+            spfJourney = { owner = nil, guided = true, goal = { map = 1431, x = 0.5, y = 0.5 } }
+            stitched = false
+            RefreshWaypoint()
+        """)
+        self.assertIsNotNone(self.lua.eval("shown"))
+
+    def test_ignores_future_api_version_and_subscribes_once(self):
+        self.lua.execute("""
+            spfJourney = { owner = nil, guided = true, goal = { map = 1431, x = 0.5, y = 0.5 } }
+            RefreshWaypoint()
+            RefreshWaypoint()
+        """)
+        self.assertEqual(self.lua.eval("subscribes"), 1)
+        self.lua.execute("""
+            ShortestPathForever.API.version = 3
+            RefreshWaypoint()
+        """)
+        self.assertIsNotNone(self.lua.eval("shown"))
+
+
 if __name__ == "__main__":
     unittest.main()
