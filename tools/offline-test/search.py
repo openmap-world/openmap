@@ -107,6 +107,29 @@ class TitleSearchTests(unittest.TestCase):
     def holder(self):
         return self.box().parent
 
+    def test_forever_leatrix_keeps_the_right_header_buttons_clear(self):
+        self.lua.execute("""
+            ns.Client = "Forever"
+            LeaMapsDB = {}
+            rawset(map, "GetLeft", function() return 0 end)
+            rawset(map, "w", 480) rawset(title, "cx", 240)
+        """)
+        self.setup()
+        self.lua.execute("stitched = true Refresh()")
+        box = self.box()
+        self.assertEqual(box.points[1][1], "TOPLEFT")
+        self.assertLess(box.points[1][4] + box.w, 240 - 120 / 2)
+        self.assertEqual(self.lua.eval("List().points[1][1]"), "TOPLEFT")
+        self.lua.execute("rawset(map, 'w', 1000) rawset(title, 'cx', 500) Refresh()")
+        self.assertEqual(box.w, 190)
+
+    def test_retail_with_leatrix_keeps_the_usual_search_position(self):
+        self.lua.execute('ns.Client = "Retail" LeaMapsDB = {}')
+        self.setup()
+        self.lua.execute("stitched = true Refresh()")
+        self.assertTrue(self.lua.eval("Box().points[1][2] == buttons"))
+        self.assertEqual(self.lua.eval("List().points[1][1]"), "TOPRIGHT")
+
     def test_left_of_the_window_buttons_as_wide_as_the_title_leaves(self):
         self.setup()
         self.lua.execute("stitched = true Refresh()")

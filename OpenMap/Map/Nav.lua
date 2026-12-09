@@ -927,8 +927,7 @@ function ShowResults()
 	list.first = found[1][1]
 end
 
--- the search box, on `parent`, `width` wide; its results drop down below it, their right edge under its
--- (it sits at the window's right, by its buttons)
+-- the search box, on `parent`, `width` wide; its results open below it
 function mod.CreateSearch(parent, width)
 	map = map or _G.WorldMapFrame
 	box = CreateFrame("EditBox", nil, parent, "SearchBoxTemplate")
@@ -951,7 +950,7 @@ function mod.CreateSearch(parent, width)
 	return box
 end
 
--- The search on the map's title bar, left of its window buttons (Blizzard's maximize and close): there whenever
+-- The search on the map's title bar, beside the title: there whenever
 -- OpenMap's map is, and nowhere else (Blizzard's own maps, the Gamepad UI's). As wide as the bar leaves it beside
 -- the window's title, between these. Its frames are OpenMap's own, on the map as the title bar's drag strip is
 -- (Window.lua), made out of combat; nothing of Blizzard's is written or moved
@@ -983,8 +982,20 @@ local function PlaceSearch()
 	local border = map.BorderFrame
 	local buttons = SearchButtons(border)
 	box:ClearAllPoints()
-	if buttons then box:SetPoint("RIGHT", buttons, "LEFT", -SEARCH_GAP, 0) else box:SetPoint("TOPRIGHT", map, "TOPRIGHT", -80, -2) end
-	local w = SearchWidth(border, buttons)
+	local w
+	if holder.searchOnLeft then
+		-- Leave the window buttons to Leatrix Maps (Discovery Areas and Gemfall). Keep the portrait clear too.
+		local inset = 40
+		box:SetPoint("TOPLEFT", map, "TOPLEFT", inset, -2)
+		local title = TitleText(border)
+		local cx = title and title.GetCenter and title:GetCenter()
+		local left = map:GetLeft()
+		local room = cx and left and title.GetStringWidth and cx - title:GetStringWidth() / 2 - left - inset - SEARCH_GAP
+		w = room and math.max(SEARCH_MIN, math.min(SEARCH_MAX, math.floor(room))) or SEARCH_MIN
+	else
+		if buttons then box:SetPoint("RIGHT", buttons, "LEFT", -SEARCH_GAP, 0) else box:SetPoint("TOPRIGHT", map, "TOPRIGHT", -80, -2) end
+		w = SearchWidth(border, buttons)
+	end
 	if math.abs((box:GetWidth() or 0) - w) > 0.5 then box:SetWidth(w) end
 	holder.placed = { map:GetWidth(), map:GetHeight(), buttons }
 end
@@ -1038,6 +1049,11 @@ function mod.SetupTitleSearch(worldMap)
 	holder:SetAllPoints(worldMap)
 	holder:EnableMouse(false)
 	mod.CreateSearch(holder, SEARCH_MAX)
+	holder.searchOnLeft = ns.Client == "Forever" and type(_G.LeaMapsDB) == "table"
+	if holder.searchOnLeft then
+		list:ClearAllPoints()
+		list:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -6, -2)
+	end
 	LiftSearch()                                    -- (over the title bar's art, and Window.lua's drag strip)
 	holder:Hide()
 	-- (whether OpenMap's map is up, and the window's size and buttons, checked a few times a second while the map is
