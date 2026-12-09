@@ -637,5 +637,15 @@
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Pietra del Ritorno vincolata a: %s. Posizione sconosciuta. Vincolala di nuovo lì con OpenMap attivo per registrarla.",
  "Your hearthstone's bind location is unavailable.": "La posizione della tua Pietra del Ritorno non è disponibile.",
  "Lock the map window": "Blocca la finestra della mappa",
- "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "La barra del titolo e gli angoli inferiori della mappa in finestra non la spostano né la ridimensionano più, così non si sposta per sbaglio. Il cursore delle dimensioni la ridimensiona ancora."
+ "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "La barra del titolo e gli angoli inferiori della mappa in finestra non la spostano né la ridimensionano più, così non si sposta per sbaglio. Il cursore delle dimensioni la ridimensiona ancora.",
+ "Ask before flying": "Chiedi prima di volare",
+ "Ask before flying to a flight master clicked on the map. Shift-click flies without asking.": "Chiede conferma prima di volare verso un maestro di volo cliccato sulla mappa. Maiusc-clic vola senza chiedere.",
+ "Standard flight map": "Mappa dei voli normale",
+ "Fly to %s?": "Volare a %s?",
+ "You are here": "Sei qui",
+ "Click: fly there": "Clic: vola lì",
+ "Shift-click: fly without asking": "Maiusc-clic: vola senza chiedere",
+ "No flight there from this flight master": "Nessun volo per lì da questo maestro di volo",
+ "Use as flight master map": "Usa come mappa dei voli",
+ "Talking to a flight master opens this map instead of the flight map, with the flight masters on it even when Flight masters is off: click one to fly there. Point at one for its cost, stops, time and route. The map's \"Standard flight map\" button brings back the game's own for that visit.": "Parlando con un maestro di volo si apre questa mappa al posto della mappa dei voli, con i maestri di volo visibili anche se \"Maestri di volo\" è disattivato: fai clic su uno per volare lì. Passa il cursore su uno per vederne costo, scali, tempo e rotta. Il pulsante \"Mappa dei voli normale\" sulla mappa riporta quella del gioco per quella visita."
 }

@@ -637,5 +637,15 @@
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Piedra de hogar vinculada a: %s. Posición desconocida. Vincúlala allí de nuevo con OpenMap activado para guardarla.",
  "Your hearthstone's bind location is unavailable.": "La ubicación de tu piedra de hogar no está disponible.",
  "Lock the map window": "Bloquear la ventana del mapa",
- "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "La barra de título y las esquinas inferiores del mapa en ventana ya no lo mueven ni cambian su tamaño, para que no se mueva por accidente. El control de tamaño sigue escalándolo."
+ "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "La barra de título y las esquinas inferiores del mapa en ventana ya no lo mueven ni cambian su tamaño, para que no se mueva por accidente. El control de tamaño sigue escalándolo.",
+ "Ask before flying": "Preguntar antes de volar",
+ "Ask before flying to a flight master clicked on the map. Shift-click flies without asking.": "Pregunta antes de volar a un maestro de vuelo pulsado en el mapa. Mayús-clic vuela sin preguntar.",
+ "Standard flight map": "Mapa de vuelo normal",
+ "Fly to %s?": "¿Volar a %s?",
+ "You are here": "Estás aquí",
+ "Click: fly there": "Clic: volar allí",
+ "Shift-click: fly without asking": "Mayús-clic: volar sin preguntar",
+ "No flight there from this flight master": "No hay vuelo hasta allí desde este maestro de vuelo",
+ "Use as flight master map": "Usar como mapa de vuelo",
+ "Talking to a flight master opens this map instead of the flight map, with the flight masters on it even when Flight masters is off: click one to fly there. Point at one for its cost, stops, time and route. The map's \"Standard flight map\" button brings back the game's own for that visit.": "Al hablar con un maestro de vuelo se abre este mapa en lugar del mapa de vuelo, con los maestros de vuelo en él aunque «Maestros de vuelo» esté desactivado: haz clic en uno para volar allí. Pasa el cursor por uno para ver su coste, escalas, tiempo y ruta. El botón «Mapa de vuelo normal» del mapa recupera el del juego durante esa visita."
 }

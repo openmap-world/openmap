@@ -267,7 +267,10 @@ Fed the view (centre, half extents, zoom) on every pan and zoom (`S.SetView`):
   button, and Questie's pins from neighbouring zones (HereBeDragons only shows a zone's own).
 - `Flights.lua`: flight masters from `Data/FlightData.lua`; learned ones recorded at flight
   masters per character; click two for the route and a time (measured flights override
-  the estimate).
+  the estimate). With "Use as flight master map" on, a flight master's window is kept open but
+  unseen (hidden, it would end the talk) and the map is the flight map: its flight icons fly there
+  on a click (`TakeTaxiNode`), the route and time on hover; closing the map closes the flight
+  master (`CloseTaxiMap`).
 - `Townsfolk.lua`: vendors, trainers, rares ... from Questie's NPC database at run time,
   built the first time a kind is turned on.
 - `Dungeons.lua`: the dungeon and raid entrances (`Data/Places.lua`; Stitch.lua's pin set asks

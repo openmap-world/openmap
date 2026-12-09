@@ -6,6 +6,8 @@
 --     flight paths, with the stops and a time estimate
 --   * times: measured from your own flights once you've flown a leg, otherwise
 --     the path's length at SPEED yards a second
+--   * at a flight master (Options' "Use as flight master map"): this map instead of the
+--     game's flight map, its flight masters clicked to fly there (shown then, Flight masters off too)
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -77,6 +79,10 @@ end
 -- learned ones in their colour, the rest grey; both a size up from the map's other icons and outlined
 -- in dark, as the boot alone was lost on the parchment (a grey one at 14 and half see-through above all)
 local SIZE_KNOWN, SIZE_NOT = 22, 18
+local HERE_COLOR = { 1, 0.22, 0.18 }   -- at a flight master: the one you're at
+
+local master = { slots = {}, bySlot = {} }   -- at a flight master, this map as its flight map (below)
+local OpenMaster
 
 local function RefreshLook()
 	ReadFound()
@@ -85,6 +91,19 @@ local function RefreshLook()
 		pin:SetShown(known or not mod.db.foundOnly)   -- (Only places you've found: learned ones only)
 		pin.Icon:SetDesaturated(not known)
 		pin.Icon:SetAlpha(known and 1 or 0.9)
+		pin.Icon:SetVertexColor(1, 1, 1)
+		if master.on then
+			-- the one you're at in red, those you can fly to as they are, the rest greyed
+			local s = master.slots[id]
+			if id == master.here then
+				pin.Icon:SetDesaturated(true)
+				pin.Icon:SetVertexColor(unpack(HERE_COLOR))
+				pin.Icon:SetAlpha(1)
+			elseif not (s and s.kind == "REACHABLE") then
+				pin.Icon:SetDesaturated(true)
+				pin.Icon:SetAlpha(0.6)
+			end
+		end
 		if pin.shadow then pin.shadow:SetAlpha(known and 0.8 or 0.65) end
 		local size = known and SIZE_KNOWN or SIZE_NOT
 		pin:SetSize(size, size)
@@ -117,6 +136,7 @@ local function OnTaxiMap()
 	mod.char.flightsKnown = learned
 	taxi.here = current
 	RefreshLook()
+	OpenMaster(0)
 end
 
 local watch = 0                 -- the flight being watched (a newer one stops older watchers)
@@ -216,17 +236,9 @@ local function ClearRoute()
 	selected = nil
 end
 
-local function ShowRoute(from, to)
+-- the route's legs drawn on the map, with its caption; knownOnly false: it needs flight masters you haven't learned
+local function DrawLegs(legs, from, to, knownOnly)
 	S.ClearPinSet(routeSet)
-	local legs, knownOnly = Route(from, to, true), true
-	if not legs then legs, knownOnly = Route(from, to, false), false end
-	if not legs then
-		ns:Print(ns.L["No flight route from %s to %s."], F.nodes[from][1], F.nodes[to][1])
-		return
-	end
-	-- (the learned-only search lets the ends through unlearned, to keep to learned stops between
-	-- them: a route that starts or ends at one you haven't learned still needs it)
-	knownOnly = knownOnly and Known(from) and Known(to) and true or false
 	local total, measured, cont = 0, true, F.nodes[from][2]
 	local r, g, b = unpack(ROUTE_COLOR)
 	local alpha = knownOnly and 0.95 or 0.5
@@ -267,7 +279,303 @@ local function ShowRoute(from, to)
 		.. (knownOnly and "" or ("\n|cffff8060" .. L["needs flight masters you haven't learned"] .. "|r")))
 end
 
+local function ShowRoute(from, to)
+	S.ClearPinSet(routeSet)
+	local legs, knownOnly = Route(from, to, true), true
+	if not legs then legs, knownOnly = Route(from, to, false), false end
+	if not legs then
+		ns:Print(ns.L["No flight route from %s to %s."], F.nodes[from][1], F.nodes[to][1])
+		return
+	end
+	-- (the learned-only search lets the ends through unlearned, to keep to learned stops between
+	-- them: a route that starts or ends at one you haven't learned still needs it)
+	knownOnly = knownOnly and Known(from) and Known(to) and true or false
+	DrawLegs(legs, from, to, knownOnly)
+end
+
+--------------------------------------------------------------------------------
+-- At a flight master (Options' flightMasterMap): this map as the flight map. The game's own flight
+-- map stays open but unseen (its hiding ends the talk with the flight master: CloseTaxiMap); the
+-- flight masters you can fly to from here are clicked to fly, with the cost, stops and time on
+-- hover, and the route drawn. Closing the map closes the flight master too; its "Standard flight
+-- map" button puts the game's back for this visit.
+--------------------------------------------------------------------------------
+
+local MASTER_ZOOM = 3           -- the view it opens at, on the flight master you're at (flight icons show from 2.5)
+local standard                  -- the "Standard flight map" button
+
+-- the game's flight map that's up: the classic one, or retail's (Blizzard_FlightMap)
+local function TaxiWindow()
+	for _, f in ipairs({ _G.TaxiFrame, _G.FlightMapFrame }) do
+		if f and f:IsShown() then return f end
+	end
+end
+
+-- out of sight but still shown (a hidden one closes the flight master)
+local function HideTaxiWindow(f)
+	if master.hidden then return end
+	master.hidden = { f, f:GetAlpha(), f:GetScale(), f:IsMouseEnabled() }
+	f:SetAlpha(0)
+	f:SetScale(0.01)
+	f:EnableMouse(false)
+end
+
+local function RestoreTaxiWindow()
+	local h = master.hidden
+	if not h then return end
+	master.hidden = nil
+	h[1]:SetScale(h[3])
+	h[1]:SetAlpha(h[2])
+	h[1]:EnableMouse(h[4])
+end
+
+-- this flight master's list: which slot each node is, and what it is from here (CURRENT, REACHABLE ...)
+local function ReadSlots()
+	wipe(master.slots)
+	wipe(master.bySlot)
+	master.here = nil
+	local ids = {}
+	local mapID = GetTaxiMapID and ns.Safe.Call(GetTaxiMapID)
+	if mapID and C_TaxiMap and C_TaxiMap.GetAllTaxiNodes then
+		local ok, list = pcall(C_TaxiMap.GetAllTaxiNodes, mapID)
+		if ok and type(list) == "table" then
+			for _, info in ipairs(list) do
+				if type(info) == "table" and info.slotIndex and info.nodeID then ids[info.slotIndex] = info.nodeID end
+			end
+		end
+	end
+	local byName = {}
+	for id, n in pairs(F.nodes) do byName[n[1]] = id end
+	for i = 1, NumTaxiNodes() do
+		local kind = TaxiNodeGetType(i)
+		local id = ids[i] or byName[TaxiNodeName(i) or ""]
+		if id and pins[id] and kind and kind ~= "NONE" then
+			master.slots[id] = { slot = i, kind = kind }
+			master.bySlot[i] = id
+			if kind == "CURRENT" then master.here = id end
+		end
+	end
+end
+
+local function PathBetween(a, b)
+	for _, e in ipairs(edges[a] or {}) do
+		if e[1] == b then return e[2] end
+	end
+end
+
+-- the legs the game will fly to a slot, as the network's paths (nil if one isn't in OpenMap's data)
+local function GameLegs(slot)
+	local n = ns.Safe.Call(GetNumRoutes, slot)
+	if type(n) ~= "number" or n < 1 or not TaxiGetNodeSlot then return end
+	local legs = {}
+	for hop = 1, n do
+		local a = master.bySlot[ns.Safe.Call(TaxiGetNodeSlot, slot, hop, true) or 0]
+		local b = master.bySlot[ns.Safe.Call(TaxiGetNodeSlot, slot, hop, false) or 0]
+		local path = a and b and PathBetween(a, b)
+		if not path then return end
+		legs[#legs + 1] = path
+	end
+	return legs
+end
+
+local function Money(copper)
+	if GetMoneyString then return GetMoneyString(copper, true) end
+	return GetCoinTextureString(copper)
+end
+
+-- the flight from here to id: its cost, stops and time as lines, and the legs it flies
+local function FlightDetails(id)
+	local s, L = master.slots[id], ns.L
+	local lines = {}
+	local cost = ns.Safe.Call(TaxiNodeCost, s.slot)
+	if type(cost) == "number" and cost > 0 then lines[#lines + 1] = Money(cost) end
+	local legs = GameLegs(s.slot) or Route(master.here, id, true)
+	if legs then
+		local stops = #legs - 1
+		if stops > 0 then lines[#lines + 1] = stops == 1 and L["1 stop"] or L["%d stops"]:format(stops) end
+		local total, measured = 0, true
+		for _, path in ipairs(legs) do
+			local t, m = LegTime(path)
+			total, measured = total + t, measured and m
+		end
+		lines[#lines + 1] = measured and Clock(total) or L["about %s"]:format(Clock(total))
+	end
+	return lines, legs
+end
+
+local function Fly(id, now)
+	local s = master.slots[id]
+	if not (master.on and s and s.kind == "REACHABLE") then return end
+	if mod.db.flightConfirm and not now then
+		StaticPopup_Show("OPENMAP_FLY", F.nodes[id][1], table.concat((FlightDetails(id)), "   "),
+			{ slot = s.slot, name = ns.Safe.Call(TaxiNodeName, s.slot) })
+	else
+		TakeTaxiNode(s.slot)
+	end
+end
+
+StaticPopupDialogs.OPENMAP_FLY = {
+	text = ns.L["Fly to %s?"] .. "\n\n%s",
+	button1 = YES,
+	button2 = NO,
+	-- (the flight master's list can change while it's asked: only the same slot, still the same place)
+	OnAccept = function(_, data)
+		if data and data.name and master.on and ns.Safe.Call(TaxiNodeName, data.slot) == data.name then TakeTaxiNode(data.slot) end
+	end,
+	timeout = 0,
+	whileDead = false,
+	hideOnEscape = true,
+	preferredIndex = 3,
+}
+
+local function MasterEnter(pin)
+	local id, L = pin.node, ns.L
+	local s = master.slots[id]
+	GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
+	GameTooltip:AddLine(F.nodes[id][1], 1, 0.82, 0)
+	if id == master.here then
+		GameTooltip:AddLine(L["You are here"], unpack(HERE_COLOR))
+	elseif s and s.kind == "REACHABLE" then
+		local lines, legs = FlightDetails(id)
+		for _, line in ipairs(lines) do GameTooltip:AddLine(line, 1, 1, 1) end
+		if legs then DrawLegs(legs, master.here, id, true) end
+		GameTooltip:AddLine(Gold(L["Click: fly there"]), 0.6, 0.6, 0.6)
+		if mod.db.flightConfirm then GameTooltip:AddLine(Gold(L["Shift-click: fly without asking"]), 0.6, 0.6, 0.6) end
+	else
+		GameTooltip:AddLine(Known(id) and L["No flight there from this flight master"] or L["Not learned"], 0.8, 0.8, 0.8)
+	end
+	GameTooltip:Show()
+end
+
+local function ShowMap()
+	-- (the first time in a session the map has no place yet: shown like that, Blizzard's zoom works
+	-- out a scale of 0, "Scale must be > 0")
+	if WorldMapFrame:GetNumPoints() == 0 or not WorldMapFrame:GetLeft() then
+		WorldMapFrame:ClearAllPoints()
+		WorldMapFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+	end
+	-- (not ShowUIPanel: it would close the flight master's window, and the flight master with it)
+	if pcall(WorldMapFrame.Show, WorldMapFrame) then return true end
+	master.closing = true
+	pcall(WorldMapFrame.Hide, WorldMapFrame)
+	master.closing = false
+	return false
+end
+
+-- the map and the game's flight map back as they were; doesn't end the talk with the flight master
+local function CloseMaster()
+	if not master.on then RestoreTaxiWindow() return end
+	master.on = false
+	if standard then standard:Hide() end
+	StaticPopup_Hide("OPENMAP_FLY")
+	S.ClearPinSet(routeSet)
+	if master.shownByUs and WorldMapFrame:IsShown() and not InCombatLockdown() then
+		master.closing = true
+		WorldMapFrame:Hide()
+		master.closing = false
+	end
+	master.shownByUs = false
+	RestoreTaxiWindow()
+	if set then
+		S.SetPinSetOn(set, mod.db.flight ~= false)
+		RefreshLook()
+	end
+end
+
+local function StandardButton()
+	if standard then return standard end
+	local parent = WorldMapFrame.ScrollContainer or WorldMapFrame
+	standard = CreateFrame("Button", nil, WorldMapFrame, "UIPanelButtonTemplate")
+	standard:SetText(ns.L["Standard flight map"])
+	standard:SetSize(150, 22)
+	standard:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 8, 8)
+	standard:SetFrameLevel(math.min(parent:GetFrameLevel() + 9500, 9900))   -- (over the map's icons, under its menu)
+	standard:SetScript("OnClick", function()
+		master.skip = true                   -- the game's own until the next flight master
+		CloseMaster()
+	end)
+	return standard
+end
+
+-- once the map is up and its flight masters placed: on the one you're at, or (none of this flight
+-- master's on OpenMap's map: another continent's) the game's flight map back
+local function MasterReady(tries)
+	if not master.on then return end
+	local stitched = set and mod.IsStitched and mod.IsStitched()
+	if not stitched and tries < 20 then C_Timer.After(0.1, function() MasterReady(tries + 1) end) return end
+	-- (still not OpenMap's map, e.g. the Gamepad UI's, left to Blizzard: the game's flight map)
+	if stitched then ReadSlots() else master.here = nil end
+	if not master.here then
+		master.skip = true
+		CloseMaster()
+		return
+	end
+	RefreshLook()
+	local at = nodeAt[master.here]
+	if at and mod.ShowNow then mod.ShowNow(at[1], at[2], MASTER_ZOOM) end
+end
+
+-- the game's flight map to be this map's: on in Options, not turned down for this visit, out of a fight, and
+-- not with the controller view (PadView.lua: its own frames and A presses, not these icons' clicks)
+local function Wanted()
+	return mod.db.flightMasterMap and not master.skip and WorldMapFrame and not InCombatLockdown()
+		and not (mod.PadViewOn and mod.PadViewOn()) and true or false
+end
+
+function OpenMaster(frames)
+	if master.on or not Wanted() then return end
+	local f = TaxiWindow()
+	-- (the game's window shows with the event or a frame later, its list filled then too)
+	if not f or (NumTaxiNodes() or 0) == 0 then
+		if frames < 30 then C_Timer.After(0, function() OpenMaster(frames + 1) end) else RestoreTaxiWindow() end
+		return
+	end
+	HideTaxiWindow(f)
+	master.on = true
+	master.openedAt, master.reshown = GetTime(), false
+	master.shownByUs = not WorldMapFrame:IsShown()
+	if master.shownByUs and not ShowMap() then
+		master.skip = true
+		CloseMaster()
+		return
+	end
+	StandardButton():Show()
+	if set then S.SetPinSetOn(set, true) end   -- (Flight masters off: shown here all the same)
+	MasterReady(0)
+end
+
+-- the map closed by the player while it's the flight map: the flight master closes too
+local function OnMapHide()
+	if not master.on or master.closing then return end
+	-- (the map can hide itself the first time it shows in a session, by its own layout code: shown again, once)
+	if master.openedAt and GetTime() - master.openedAt < 1.5 and not master.reshown then
+		master.reshown = true
+		C_Timer.After(0, function()
+			if master.on and not WorldMapFrame:IsShown() and not InCombatLockdown() then ShowMap() end
+		end)
+		return
+	end
+	CloseMaster()
+	CloseTaxiMap()
+end
+
+-- the game's flight map hidden as it shows, before it's seen
+local hookedWindows = {}
+local function HookTaxiWindows()
+	for _, f in ipairs({ _G.TaxiFrame, _G.FlightMapFrame }) do
+		if f and not hookedWindows[f] then
+			hookedWindows[f] = true
+			f:HookScript("OnShow", function(self)
+				if Wanted() then
+					HideTaxiWindow(self)
+				end
+			end)
+		end
+	end
+end
+
 local function NodeClick(pin)
+	if master.on then return Fly(pin.node, IsShiftKeyDown()) end
 	local id = pin.node
 	if not selected or selected == id then
 		ClearRoute()
@@ -282,6 +590,7 @@ local function NodeClick(pin)
 end
 
 local function NodeEnter(pin)
+	if master.on then return MasterEnter(pin) end
 	local n = F.nodes[pin.node]
 	GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
 	GameTooltip:AddLine(n[1], 1, 0.82, 0)
@@ -298,6 +607,11 @@ local function NodeEnter(pin)
 		GameTooltip:AddLine(Gold(ns.L["Click: pick it, then click another flight master for the route and its time"]), 0.6, 0.6, 0.6)
 	end
 	GameTooltip:Show()
+end
+
+local function NodeLeave()
+	GameTooltip_Hide()
+	if master.on then S.ClearPinSet(routeSet) end   -- (the hovered flight's route)
 end
 
 --------------------------------------------------------------------------------
@@ -337,7 +651,7 @@ function mod:BuildFlights()
 				pin.ring:SetVertexColor(1, 0.85, 0.3)
 				pin.ring:Hide()
 				pin:SetScript("OnEnter", NodeEnter)
-				pin:SetScript("OnLeave", GameTooltip_Hide)
+				pin:SetScript("OnLeave", NodeLeave)
 				pin.OnClick = NodeClick
 				pins[id] = pin
 			end
@@ -357,6 +671,8 @@ function mod:ForgetFlights()
 	ns:Print(ns.L["Learned flight paths forgotten for this character: talk to a flight master to learn the ones you have again."])
 end
 function mod.RefreshFlightsFound() if set then RefreshLook() end end
+-- (WorldMap.lua's Refresh: the flight masters shown while this map is a flight master's, Flight masters off too)
+function mod.FlightMasterOpen() return master.on and true or false end
 
 -- /openmap status: why flight masters might not show (#216)
 function mod.FlightStatus()
@@ -379,6 +695,14 @@ function mod:SetupFlights()
 	local c = mod.char
 	if c and c.flightsKnownV ~= 2 then c.flightsKnown, c.flightsKnownV = nil, 2 end
 	ns.RegisterEvent(mod, "TAXIMAP_OPENED", OnTaxiMap)
+	ns.RegisterEvent(master, "TAXIMAP_CLOSED", function()
+		master.skip = nil
+		CloseMaster()
+	end)
+	-- (retail's flight map is load-on-demand: hooked once it's loaded)
+	ns.RegisterEvent(master, "ADDON_LOADED", HookTaxiWindows)
+	HookTaxiWindows()
+	if WorldMapFrame then WorldMapFrame:HookScript("OnHide", OnMapHide) end
 	ns.RegisterEvent(mod, "TAXI_NODE_STATUS_CHANGED", function() if set then RefreshLook() end end)
 	if WorldMapFrame then WorldMapFrame:HookScript("OnShow", function() if set then RefreshLook() end end) end
 	if TakeTaxiNode then hooksecurefunc("TakeTaxiNode", OnTakeTaxi) end

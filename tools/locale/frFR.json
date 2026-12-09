@@ -637,5 +637,15 @@
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Pierre de foyer liée à : %s. Position inconnue. Liez-la de nouveau là-bas avec OpenMap activé pour l'enregistrer.",
  "Your hearthstone's bind location is unavailable.": "L'emplacement de votre pierre de foyer n'est pas disponible.",
  "Lock the map window": "Verrouiller la fenêtre de la carte",
- "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "La barre de titre et les coins inférieurs de la carte fenêtrée ne la déplacent ni ne la redimensionnent plus, pour qu'elle ne bouge pas par accident. Le curseur de taille la met toujours à l'échelle."
+ "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "La barre de titre et les coins inférieurs de la carte fenêtrée ne la déplacent ni ne la redimensionnent plus, pour qu'elle ne bouge pas par accident. Le curseur de taille la met toujours à l'échelle.",
+ "Ask before flying": "Demander avant de voler",
+ "Ask before flying to a flight master clicked on the map. Shift-click flies without asking.": "Demande confirmation avant de voler vers un maître de vol cliqué sur la carte. Maj-clic : vol sans confirmation.",
+ "Standard flight map": "Carte de vol normale",
+ "Fly to %s?": "Voler vers %s ?",
+ "You are here": "Vous êtes ici",
+ "Click: fly there": "Clic : voler jusque-là",
+ "Shift-click: fly without asking": "Maj-clic : voler sans confirmation",
+ "No flight there from this flight master": "Aucun vol vers cet endroit depuis ce maître de vol",
+ "Use as flight master map": "Utiliser comme carte de vol",
+ "Talking to a flight master opens this map instead of the flight map, with the flight masters on it even when Flight masters is off: click one to fly there. Point at one for its cost, stops, time and route. The map's \"Standard flight map\" button brings back the game's own for that visit.": "Parler à un maître de vol ouvre cette carte au lieu de la carte de vol, avec les maîtres de vol affichés même si « Maîtres de vol » est désactivé : cliquez sur l'un d'eux pour vous y rendre. Survolez-en un pour voir le prix, les escales, la durée et le trajet. Le bouton « Carte de vol normale » de la carte rétablit celle du jeu pour cette visite."
 }

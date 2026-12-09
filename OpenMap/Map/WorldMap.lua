@@ -29,6 +29,8 @@ local mod = ns:NewModule("worldmap", {
 		boats = true,           -- boat docks and routes
 		zeppelins = true,       -- zeppelin towers (Horde's) and routes
 		flight = true,
+		flightMasterMap = false, -- at a flight master, this map as its flight map (Flights.lua)
+		flightConfirm = true,   -- ... asking before flying (Shift-click: not)
 		hideWorldPinsInInstances = false,
 		playerArrow = true,     -- your own arrow on the world map (off: find your way old-school; the party still shows)
 		playerArrowScale = 1,   -- your own arrow at this times its own size (ARROW_SCALE)
@@ -2609,7 +2611,7 @@ function mod:Refresh()
 	self:UpdateBrightness()
 	for key, opt in pairs(SET_OPTION) do
 		local set = S.GetPinSet(key)
-		if set then S.SetPinSetOn(set, self.db[opt]) end
+		if set then S.SetPinSetOn(set, self.db[opt] or (key == "flight" and self.FlightMasterOpen and self.FlightMasterOpen())) end
 	end
 	if S.RefreshRoutes then S.RefreshRoutes() end
 	if self.RefreshExplore then self.RefreshExplore() end
@@ -2822,6 +2824,12 @@ function mod:Options()
 			desc = ns.L["Zeppelin towers (click one: the other end), and zeppelins' routes when routes are shown."] },
 		flight = { type = "toggle", name = ns.L["Flight masters"], order = 32, get = get, set = set,
 			disabled = off },
+		flightMasterMap = { type = "toggle", name = ns.L["Use as flight master map"], order = 28.7, get = get, set = set,
+			disabled = off,
+			desc = ns.L["Talking to a flight master opens this map instead of the flight map, with the flight masters on it even when Flight masters is off: click one to fly there. Point at one for its cost, stops, time and route. The map's \"Standard flight map\" button brings back the game's own for that visit."] },
+		flightConfirm = { type = "toggle", name = ns.L["Ask before flying"], order = 28.8, get = get, set = set,
+			disabled = function() return off() or not mod.db.flightMasterMap end,
+			desc = ns.L["Ask before flying to a flight master clicked on the map. Shift-click flies without asking."] },
 		foundOnly = { type = "toggle", name = ns.L["Only places you've found"], order = 32.5, get = get, set = set, disabled = off,
 			desc = ns.L["Dungeons, boats and zeppelins only once you've explored where they are, and flight masters only once you've learned them."]
 				.. (ns.Client == "Forever" and " " .. ns.L["Service icons show only in areas this character has explored."] or "") },

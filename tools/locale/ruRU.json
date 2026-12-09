@@ -637,5 +637,15 @@
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Камень возвращения привязан: %s. Место неизвестно. Привяжите его там снова с включённым OpenMap, чтобы его запомнить.",
  "Your hearthstone's bind location is unavailable.": "Место привязки камня возвращения недоступно.",
  "Lock the map window": "Закрепить окно карты",
- "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "Заголовок и нижние углы оконной карты больше не сдвигают её и не меняют её размер, чтобы она не сдвинулась случайно. Ползунок размера по-прежнему масштабирует её."
+ "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "Заголовок и нижние углы оконной карты больше не сдвигают её и не меняют её размер, чтобы она не сдвинулась случайно. Ползунок размера по-прежнему масштабирует её.",
+ "Ask before flying": "Спрашивать перед полетом",
+ "Ask before flying to a flight master clicked on the map. Shift-click flies without asking.": "Спрашивать перед полетом к распорядителю полетов, выбранному щелчком на карте. Shift-щелчок — лететь без вопроса.",
+ "Standard flight map": "Обычная карта полетов",
+ "Fly to %s?": "Лететь в %s?",
+ "You are here": "Вы здесь",
+ "Click: fly there": "Щелчок: лететь туда",
+ "Shift-click: fly without asking": "Shift-щелчок: лететь без вопроса",
+ "No flight there from this flight master": "От этого распорядителя полетов туда не летают",
+ "Use as flight master map": "Использовать как карту полетов",
+ "Talking to a flight master opens this map instead of the flight map, with the flight masters on it even when Flight masters is off: click one to fly there. Point at one for its cost, stops, time and route. The map's \"Standard flight map\" button brings back the game's own for that visit.": "Разговор с распорядителем полетов открывает эту карту вместо карты полетов, с распорядителями полетов на ней, даже если «Распорядители полетов» выключены: щелкните по одному, чтобы полететь туда. Наведите курсор, чтобы увидеть цену, пересадки, время и маршрут. Кнопка «Обычная карта полетов» на карте возвращает карту игры на этот визит."
 }

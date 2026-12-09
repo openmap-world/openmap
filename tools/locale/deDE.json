@@ -637,5 +637,15 @@
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Ruhestein gebunden an: %s. Die Position ist unbekannt. Legt dort mit aktiviertem OpenMap erneut Euren Heimatort fest, um sie zu speichern.",
  "Your hearthstone's bind location is unavailable.": "Der Bindungsort Eures Ruhesteins ist nicht verfügbar.",
  "Lock the map window": "Kartenfenster sperren",
- "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "Titelleiste und untere Ecken verschieben die Fensterkarte nicht mehr und ändern ihre Größe nicht mehr, damit sie nicht versehentlich verschoben wird. Der Regler „Kartengröße“ skaliert sie weiterhin."
+ "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "Titelleiste und untere Ecken verschieben die Fensterkarte nicht mehr und ändern ihre Größe nicht mehr, damit sie nicht versehentlich verschoben wird. Der Regler „Kartengröße“ skaliert sie weiterhin.",
+ "Ask before flying": "Vor dem Flug fragen",
+ "Ask before flying to a flight master clicked on the map. Shift-click flies without asking.": "Fragt nach, bevor Ihr zu einem auf der Karte angeklickten Flugmeister fliegt. Umschalt-Klick fliegt ohne Nachfrage.",
+ "Standard flight map": "Normale Flugkarte",
+ "Fly to %s?": "Nach %s fliegen?",
+ "You are here": "Ihr seid hier",
+ "Click: fly there": "Klick: dorthin fliegen",
+ "Shift-click: fly without asking": "Umschalt-Klick: ohne Nachfrage fliegen",
+ "No flight there from this flight master": "Von diesem Flugmeister aus kein Flug dorthin",
+ "Use as flight master map": "Als Flugkarte verwenden",
+ "Talking to a flight master opens this map instead of the flight map, with the flight masters on it even when Flight masters is off: click one to fly there. Point at one for its cost, stops, time and route. The map's \"Standard flight map\" button brings back the game's own for that visit.": "Ein Gespräch mit einem Flugmeister öffnet diese Karte statt der Flugkarte, mit den Flugmeistern darauf, auch wenn „Flugmeister“ aus ist: Klickt auf einen, um dorthin zu fliegen. Zeigt auf einen für Kosten, Zwischenstopps, Flugzeit und Route. Die Schaltfläche „Normale Flugkarte“ auf der Karte holt für diesen Besuch die Karte des Spiels zurück."
 }

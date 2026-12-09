@@ -637,5 +637,15 @@
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "Pedra de Regresso vinculada a: %s. Posição desconhecida. Vincule-a lá de novo com o OpenMap ativado para registrá-la.",
  "Your hearthstone's bind location is unavailable.": "O local de vínculo da sua Pedra de Regresso não está disponível.",
  "Lock the map window": "Travar a janela do mapa",
- "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "A barra de título e os cantos inferiores do mapa em janela não o movem nem o redimensionam mais, para que ele não seja movido sem querer. O controle de tamanho ainda o redimensiona."
+ "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "A barra de título e os cantos inferiores do mapa em janela não o movem nem o redimensionam mais, para que ele não seja movido sem querer. O controle de tamanho ainda o redimensiona.",
+ "Ask before flying": "Perguntar antes de voar",
+ "Ask before flying to a flight master clicked on the map. Shift-click flies without asking.": "Pergunta antes de voar para um mestre de voo clicado no mapa. Shift-clique voa sem perguntar.",
+ "Standard flight map": "Mapa de voo padrão",
+ "Fly to %s?": "Voar para %s?",
+ "You are here": "Você está aqui",
+ "Click: fly there": "Clique: voar até lá",
+ "Shift-click: fly without asking": "Shift-clique: voar sem perguntar",
+ "No flight there from this flight master": "Não há voo para lá a partir deste mestre de voo",
+ "Use as flight master map": "Usar como mapa de voo",
+ "Talking to a flight master opens this map instead of the flight map, with the flight masters on it even when Flight masters is off: click one to fly there. Point at one for its cost, stops, time and route. The map's \"Standard flight map\" button brings back the game's own for that visit.": "Falar com um mestre de voo abre este mapa em vez do mapa de voo, com os mestres de voo nele mesmo com \"Mestres de voo\" desligado: clique num deles para voar até lá. Passe o cursor sobre um para ver custo, escalas, tempo e rota. O botão \"Mapa de voo padrão\" do mapa traz de volta o do jogo nessa visita."
 }

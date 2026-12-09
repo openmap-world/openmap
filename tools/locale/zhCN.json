@@ -637,5 +637,15 @@
  "Hearthstone bound to %s. Position unknown. Bind there again with OpenMap enabled to record it.": "炉石绑定于：%s。位置未知。请在启用 OpenMap 时到那里重新绑定以记录位置。",
  "Your hearthstone's bind location is unavailable.": "无法获取你的炉石绑定位置。",
  "Lock the map window": "锁定地图窗口",
- "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "窗口地图的标题栏和下方两角不再能移动或调整地图大小，以免误移。大小滑块仍可缩放地图。"
+ "The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it.": "窗口地图的标题栏和下方两角不再能移动或调整地图大小，以免误移。大小滑块仍可缩放地图。",
+ "Ask before flying": "飞行前确认",
+ "Ask before flying to a flight master clicked on the map. Shift-click flies without asking.": "飞往在地图上点击的飞行管理员之前先确认。Shift-点击则直接飞行。",
+ "Standard flight map": "标准飞行地图",
+ "Fly to %s?": "飞往%s？",
+ "You are here": "你在这里",
+ "Click: fly there": "点击：飞往那里",
+ "Shift-click: fly without asking": "Shift-点击：直接飞行，不确认",
+ "No flight there from this flight master": "从这个飞行管理员无法飞往那里",
+ "Use as flight master map": "用作飞行地图",
+ "Talking to a flight master opens this map instead of the flight map, with the flight masters on it even when Flight masters is off: click one to fly there. Point at one for its cost, stops, time and route. The map's \"Standard flight map\" button brings back the game's own for that visit.": "与飞行管理员交谈时打开这张地图，而不是飞行地图；即使关闭了“飞行管理员”，地图上也会显示飞行管理员：点击一个即可飞往那里。将鼠标指向一个可查看费用、经停、时间和航线。地图上的“标准飞行地图”按钮可在这次交谈中换回游戏自己的飞行地图。"
 }
