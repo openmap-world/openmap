@@ -1,5 +1,9 @@
 # OpenMap changelog
 
+## Unreleased
+
+- With Leatrix Maps loaded, the place search opens on the left of the map title so its clear button and the Discovery Areas button can both be clicked.
+
 ## v0.8.17 (2026-12-05)
 
 ### New
