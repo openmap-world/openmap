@@ -805,8 +805,8 @@ ForEachPiece = function(mapID, fn)
 	local seen, memo = {}, {}
 	for _, info in ipairs(explored) do
 		local key = info.textureWidth .. ":" .. info.textureHeight .. ":" .. info.offsetX .. ":" .. info.offsetY
-		seen[key] = true
 		if not info.isShownByMouseOver then
+			seen[key] = true
 			fn(info.fileDataIDs, info.offsetX, info.offsetY, info.textureWidth, info.textureHeight, 1, Piece(mapID, key, false))
 		end
 	end
