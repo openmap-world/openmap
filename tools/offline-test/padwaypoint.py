@@ -6,6 +6,8 @@ isn't the stick's: it stays where that addon put it, whenever it comes (alone, j
 press, after the stick took the waypoint off). Against a stubbed stitch and a stand-in for Blizzard's map
 whose GamepadTryPlaceWaypoint does as Blizzard's (Blizzard_WorldMap.lua: set at its cursor, or taken off
 when the cursor is within 0.03 of it).
+The same controller view restores its position after quest details close and can follow a quest
+made active with the mouse while the journal is open.
 (OPENMAP_PADVIEW: another PadView.lua to run these against.)
 """
 import os
@@ -31,7 +33,12 @@ PlaySound = function() end
 SOUNDKIT = {}
 Enum = { UIMapType = { Continent = 2, Zone = 3 }, GameRule = { WorldMapTrackingPinDisabled = 1 } }
 C_GameRules = { IsGameRuleActive = function() return ruleOff end }
-C_SuperTrack = { SetSuperTrackedUserWaypoint = function() end }
+local trackedQuest = 0
+questFocused, questLookups = false, 0
+C_SuperTrack = {
+	SetSuperTrackedUserWaypoint = function() end,
+	GetSuperTrackedQuestID = function() return trackedQuest end,
+}
 
 NOOP = { __index = function() return function() end end }
 local function Region() return setmetatable({}, NOOP) end
@@ -59,6 +66,7 @@ end
 CreateFrame = function(_, _, parent) return Frame(parent) end
 -- (as the game's: the hook after the function, each time)
 hooksecurefunc = function(t, name, post)
+	if type(t) == "string" then t, name, post = _G, t, name end
 	local fn = t[name]
 	t[name] = function(...) local a, b, c = fn(...) post(...) return a, b, c end
 end
@@ -72,19 +80,30 @@ WorldMapFrame.ScrollContainer.gamepadScrollSpeed = false   -- (the cursor away f
 function WorldMapFrame:GetCanvas() return self.ScrollContainer.Child end
 function WorldMapFrame:GetMapID() return 1429 end
 function WorldMapFrame:IsCanvasGamepadFocus() return true end
+function WorldMapFrame:IsQuestFocused() return questFocused end
 function WorldMapFrame:NavigateToGamepadCursor() end
 function WorldMapFrame:NavigateToParentMap() end
 function WorldMapFrame:GetNormalizedGamepadCursorPosition() return bx, by end
 SoftCursor = Frame()
 function SoftCursor:GetRect() return 500, 300, 0, 0 end
 
-local function Fire(event) if events[event] then events[event](nil, event) end end
+local details = Frame(WorldMapFrame)
+details:Hide()
+QuestMapFrame = Frame(WorldMapFrame)
+QuestMapFrame.DetailsFrame = details
+function QuestMapFrame_ShowQuestDetails(id)
+	details.questID, details.questMapID = id, 1430
+	details:Show()
+end
+local function Fire(event, ...) if events[event] then events[event](nil, event, ...) end end
+function TrackQuest(id) trackedQuest = id Fire("SUPER_TRACKING_CHANGED") end
+function JournalClick() Fire("GLOBAL_MOUSE_UP", "LeftButton") end
 local function Vector(x, y) return { x = x, y = y, GetXY = function(self) return self.x, self.y end } end
 -- (as Blizzard_ObjectAPI's UiMapPoint.lua)
 UiMapPoint = { CreateFromCoordinates = function(map, x, y) return { uiMapID = map, position = Vector(x, y) } end }
 C_Map = {
 	GetBestMapForUnit = function() end,
-	GetMapInfo = function() end,
+	GetMapInfo = function(id) if id == 1430 then return { mapType = Enum.UIMapType.Zone } end end,
 	HasUserWaypoint = function() return waypoint ~= nil end,
 	GetUserWaypoint = function() return waypoint end,
 	GetUserWaypointPositionForMap = function(id) if waypoint and waypoint.uiMapID == id then return waypoint.position end end,
@@ -133,7 +152,10 @@ function S.Size() return 2000, 1000 end
 function S.Rect(id)
 	if id == 947 then return 0, 1, 0, 1 end
 	if id == 1429 then return 0.4, 0.6, 0.45, 0.65 end
+	if id == 1430 then return 0.6, 0.8, 0.45, 0.65 end
 end
+function S.ArtSize(id) if id == 1430 then return 400, 200 end end
+function S.Stitched(id) return id == 1430 end
 function S.ChainAt() return { 947, 1429 } end
 function S.PinAt() end
 function S.GetPinSet() end
@@ -141,6 +163,10 @@ function S.GetPinSet() end
 mod = { db = { padView = true }, enabled = false }
 function mod.PadUI() return true end
 function mod.Refresh() end
+function mod.QuestWorld(id)
+	questLookups = questLookups + 1
+	if id == 100 then return 0.75, 0.5, 1430 end
+end
 function mod.Unexplored() return "show" end
 ns = { MapStitch = S, L = setmetatable({}, { __index = function(_, k) return k end }) }
 function ns:GetModule() return mod end
@@ -324,6 +350,45 @@ class PadWaypointTests(unittest.TestCase):
         self.lua.execute("Later(0.1) Other(0.9, 0.9)")   # (set there again just after the press: the same)
         self.assertEqual(self.ev("#sets"), 2)
         self.the_other_addon_s(0.9, 0.9)
+
+    def test_closing_details_restores_position_and_zoom(self):
+        self.lua.execute("""
+            Open() mod.ShowNow(0.4, 0.45, 3)
+            QuestMapFrame_ShowQuestDetails(100) for i = 1, 5 do Tick() end
+        """)
+        self.assertAlmostEqual(self.ev("(mod.ViewNow())"), 0.75)
+        self.lua.execute("""
+            QuestMapFrame_ShowQuestDetails(100) Tick()
+            QuestMapFrame.DetailsFrame:Hide() Tick()
+        """)
+        for actual, expected in zip(self.ev("mod.ViewNow()"), (0.4, 0.45, 3)):
+            self.assertAlmostEqual(actual, expected)
+
+    def test_mouse_focus_is_optional_and_uses_the_existing_quest_destination(self):
+        self.lua.execute("Open() mod.ShowNow(0.4, 0.45, 3) JournalClick() TrackQuest(100) Tick()")
+        self.assertAlmostEqual(self.ev("(mod.ViewNow())"), 0.4)
+        self.lua.execute("""
+            mod.db.padQuestMouseJump = true TrackQuest(0)
+            JournalClick() TrackQuest(100) for i = 1, 5 do Tick() end
+        """)
+        self.assertAlmostEqual(self.ev("(mod.ViewNow())"), 0.75)
+        self.assertFalse(self.ev("QuestMapFrame.DetailsFrame:IsShown()"))
+
+    def test_mouse_focus_ignores_a_stale_click_and_a_hidden_journal(self):
+        self.lua.execute("""
+            Open() mod.ShowNow(0.4, 0.45, 3) mod.db.padQuestMouseJump = true
+            JournalClick() Later(2) TrackQuest(100) Tick()
+            TrackQuest(0) QuestMapFrame:Hide() JournalClick() TrackQuest(100) Tick()
+        """)
+        self.assertAlmostEqual(self.ev("(mod.ViewNow())"), 0.4)
+
+    def test_mouse_and_controller_focus_share_one_jump(self):
+        self.lua.execute("""
+            Open() questFocused = true mod.db.padQuestMouseJump = true
+            JournalClick() TrackQuest(100) for i = 1, 5 do Tick() end
+        """)
+        self.assertEqual(self.ev("questLookups"), 1)
+        self.assertAlmostEqual(self.ev("(mod.ViewNow())"), 0.75)
 
     def test_nothing_with_the_map_closed(self):
         self.lua.execute("Open() WorldMapFrame:Hide() Other()")

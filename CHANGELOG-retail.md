@@ -1,5 +1,12 @@
 # OpenMap changelog
 
+## Unreleased
+
+### Improved
+
+- **Quest details restore the controller map**. Closing quest details brings back the previous position and zoom.
+  Making a quest active with the mouse can also move the map when the separate mouse option is on.
+
 ## v0.8.18 (2026-12-11)
 
 ### New

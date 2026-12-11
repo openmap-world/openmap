@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.MapChangelog = {
+	{ version = "Unreleased", date = "", heads = { [1] = "Improved", }, items = {
+		"|cff6e2c0aQuest details restore the controller map|r. Closing quest details brings back the previous position and zoom. Making a quest active with the mouse can also move the map when the separate mouse option is on.",
+	} },
 	{ version = "v0.8.18", date = "2026-12-11", heads = { [1] = "New", [3] = "Improved", [4] = "Fixed", }, items = {
 		"|cff6e2c0aThe search box can come off the title bar|r: \"Find a place on the title bar\", in the map's menu under \"The map\" and in Options, takes \"Find a place\" off the map's title bar, where it covered the quest log's own search for some players (#658, #672). Off, it comes up only while you use its key (Key Bindings > OpenMap: Find a place), and goes once you're done. On by default.",
 		"|cff6e2c0aOther addons can draw on the controller view|r: OpenMapAPI's GetPadMap and PadCursorPosition (docs/api.md) give an addon the controller view's canvas, its centre and zoom, and the cursor's place on it, so an overlay (a spawn heatmap) follows the view. By greenkms.",
@@ -61,14 +64,5 @@ ns.MapChangelog = {
 		"|cff6e2c0aWith Move Any, a bottom corner's resize keeps the map's top in place|r: dragging a bottom resize grip lifted the top of the map when Move Any anchored the window at the bottom. By puschie286.",
 		"|cff6e2c0aFewer \"auras ... secret while tainted by OpenMap\" errors from the quest tracker in a fight|r: Ctrl-click's waypoint and following a pin set the game's waypoint from OpenMap's code, and in a fight the tracker's next redraw failed. In a fight they're set as it ends now (#295).",
 		"|cff6e2c0aFewer \"blocked\" errors from the map window|r: OpenMap's own windows are off the game's Escape list (they still close with Escape), and in a battleground or arena the map window's place, size and full-screen width are left to the game (#472).",
-	} },
-	{ version = "v0.8.13", date = "2026-11-22", heads = { [1] = "Fixed", [5] = "Improved", [7] = "Known issue", }, items = {
-		"|cff6e2c0aPlaces you've explored show on the map|r: the map read what you'd explored as it was built at login, maybe before the game had sent it, and then only when the game said something new was explored. It reads it again as the map first opens and after you enter a new subzone (#422, #410).",
-		"|cff6e2c0aNo stack overflow as the map closes|r with Keep warm on, when a frame of the map holds thousands of icons' anchors (#414).",
-		"|cff6e2c0aThe map's art ready before it opens, in more cases|r (keep-warm round you, v0.8.12): the art round you is warmed again each time the map closes (closed on another place, the next opening, centred on you, came in cold); in a cave or another small map its zone is warmed (nothing was); and in a big zone its own art comes first, the farther tiles last (they filled the 400 files and left it out). By cscoder69.",
-		"|cff6e2c0aThe map closed in a fight reopens where you left it|r: it reopened on the view from before the fight.",
-		"|cff6e2c0aClose-up map performance|r: with minimap detail on and unexplored areas hidden, the map draws fewer masked fragments and skips the ones outside the view. By benjaminrobinet.",
-		"|cff6e2c0aSupporting OpenMap|r: the foot of What's new's Credits page has a link to copy, for those who'd like to.",
-		"Opening the map in a fight can print \"Interface action failed because of an AddOn\" once a session. It's harmless: the map, the quest log and the tracker all work; only the quest log's controller navigation marks are skipped for that one refresh.",
 	} },
 }

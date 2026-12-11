@@ -1,4 +1,5 @@
 {
+ "Jump when making a quest active with the mouse": "마우스로 퀘스트를 활성화하면 해당 위치로 이동",
  "@toc-notes": "끊김 없는 하나의 세계 지도: 모든 지역을 이어 붙여, 한 지역에서 다음 지역으로 자연스럽게 축소해 나갈 수 있습니다. 블리자드 지도, 퀘스트 목록, Questie도 그대로 작동합니다. /openmap",
  "%d %s %s": "%3$s년 %2$s %1$d일",
  "%d bosses": "우두머리 %d명",

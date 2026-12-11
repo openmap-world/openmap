@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.MapChangelog = {
+	{ version = "Unreleased", date = "", heads = { [1] = "Improved", }, items = {
+		"|cff6e2c0aQuest details restore the controller map|r. Closing quest details brings back the previous position and zoom. Making a quest active with the mouse can also move the map when the separate mouse option is on.",
+	} },
 	{ version = "v0.8.18", date = "2026-12-11", heads = { [1] = "New", [4] = "Improved", [5] = "Fixed", }, items = {
 		"|cff6e2c0aThe search box can come off the title bar|r: \"Find a place on the title bar\", in the map's menu under \"The map\" and in Options, takes \"Find a place\" off the map's title bar, where it covered the quest log's own search for some players (#658, #672). Off, it comes up only while you use its key (Key Bindings > OpenMap: Find a place), and goes once you're done. On by default.",
 		"|cff6e2c0aHighlight quest in log on click|r: an option, off by default, in the map's menu under \"Quests from every zone\" and in Options. With it on, a click on a quest's icon also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's highlighted in the quest log. It's for addons that track only your zone's quests (Quest Pin): with them, most icons belong to a quest that isn't tracked, and a click only moved the map there. In a fight it waits till the fight is over. By Litrico.",
@@ -101,17 +104,5 @@ ns.MapChangelog = {
 		"|cff6e2c0aStormwind sits in Elwynn's map|r: the city's map had no cut, so the blank parchment round it covered Elwynn's painting of the hills about the city, and Elwynn's \"Stormwind\" banner stayed faint under it. It's now cut down to the city, like Orgrimmar and Thunder Bluff: Elwynn's banner is drawn over it from further out, and gives way to the city's own as you close in. By cscoder69.",
 		"|cff6e2c0aNo darkening over Riverglades' sea|r: with unexplored areas darkened, the shade over Riverglades covered its sea too, out to a straight edge. Its land now stops at its coast. By cscoder69.",
 		"|cff6e2c0aFewer straight lines in the darkening|r: with unexplored areas darkened, three of the game's explored-area pieces (in Darkshore, Silverpine Forest and Hillsbrad Foothills) ended their darkening in a straight line across the land. It now fades out there. By cscoder69.",
-	} },
-	{ version = "v0.8.13", date = "2026-11-22", heads = { [1] = "Fixed", [8] = "Improved", [10] = "Known issue", }, items = {
-		"|cff6e2c0aPlaces you've explored show on the map|r: the map read what you'd explored as it was built at login, maybe before the game had sent it, and then only when the game said something new was explored. It reads it again as the map first opens and after you enter a new subzone (#422, #410).",
-		"|cff6e2c0aNo lag zooming with Show places to explore on|r: every zone you'd looked at kept its outlines, thousands of lines laid out again on every frame of each zoom and pan, nine times the map's own. Only the zones in view and a few recent ones keep them now (#411, #413, #419).",
-		"|cff6e2c0aNo stack overflow as the map closes|r with Show places to explore on and Keep warm (#414).",
-		"|cff6e2c0aPlaces to explore count what you've already explored|r: it read the map's own record, which can be from before the game sent your exploring after login; it asks the game now, and again as you explore (#417, #418, the Barrens showed 3 of 25).",
-		"|cff6e2c0aThe map's art ready before it opens, in more cases|r (keep-warm round you, v0.8.12): the art round you is warmed again each time the map closes (closed on another place, the next opening, centred on you, came in cold); in a cave or another small map its zone is warmed (nothing was); and in a big zone its own art comes first, the farther tiles last (they filled the 400 files and left it out). By cscoder69.",
-		"|cff6e2c0aThe map closed in a fight reopens where you left it|r: it reopened on the view from before the fight.",
-		"|cff6e2c0aOpening the map after you've moved is lighter with Show places to explore on|r: only zones where you've explored something since are drawn again, not all of them.",
-		"|cff6e2c0aClose-up map performance|r: with minimap detail on and unexplored areas hidden, the map draws fewer masked fragments and skips the ones outside the view. By benjaminrobinet.",
-		"|cff6e2c0aSupporting OpenMap|r: the foot of What's new's Credits page has a link to copy, for those who'd like to.",
-		"Opening the map in a fight can print \"Interface action failed because of an AddOn\" once a session. It's harmless: the map, the quest log and the tracker all work; only the quest log's controller navigation marks are skipped for that one refresh.",
 	} },
 }

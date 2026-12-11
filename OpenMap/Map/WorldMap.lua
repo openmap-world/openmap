@@ -49,6 +49,7 @@ local mod = ns:NewModule("worldmap", {
 		chart = false,          -- Santiago Reyes's sea chart round the world (Chart.lua)
 		padMap = false,         -- OpenMap's map with the Gamepad UI on too (Gamepad.lua binds B and full screen; a test)
 		padView = false,        -- with the Gamepad UI on, OpenMap's map over Blizzard's on a frame of its own (PadView.lua; a test)
+		padQuestMouseJump = false,
 	},
 })
 
@@ -2799,6 +2800,9 @@ function mod:Options()
 		padView = { type = "toggle", name = ns.L["OpenMap's map with the Gamepad UI (test)"], order = 12.5, width = "full", get = get,
 			set = function(info, v) set(info, v) mod.SetPadView(v) end,
 			desc = ns.L["With the game's Gamepad UI on, OpenMap draws its map over Blizzard's and leaves Blizzard's map as it is, so the controller's buttons keep working. Off: Blizzard's map while the Gamepad UI is on. Still being tried out: if something doesn't work, turn this off and /reload."] },
+		padQuestMouseJump = { type = "toggle", name = ns.L["Jump when making a quest active with the mouse"], order = 12.6, width = "full",
+			get = get, set = function(_, v) mod.db.padQuestMouseJump = v end,
+			disabled = function() return off() or not mod.db.padView end },
 		lookHeader = ns.Header(ns.L["Look"], 20),
 		brightness = { type = "range", name = ns.L["Map brightness"], order = 20.5, min = 0.25, max = 1, step = 0.05, isPercent = true,
 			get = get, set = set, disabled = off,

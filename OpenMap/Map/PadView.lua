@@ -490,9 +490,10 @@ end
 -- (QuestMapFrame_ShowQuestDetails: GetQuestUiMapID, the zone to turn it in once it's complete), unseen;
 -- this view is OpenMap's and didn't follow it
 local picked                    -- { quest, map } the view went to (Blizzard's call runs again inside itself)
+local questReturnView           -- position and zoom before quest details moved the view
 
 -- (mapID: the quest log's map for it, its details' if they're up, else the game's for it)
-local function ToQuest(questID, mapID)
+local function ToQuest(questID, mapID, fromDetails)
 	if not questID then return end
 	if not (built and On() and view:IsShown()) then
 		diag.quest = ("quest %s picked, the view not up"):format(tostring(questID))
@@ -526,6 +527,7 @@ local function ToQuest(questID, mapID)
 		diag.quest = diag.quest .. ", nowhere to go"
 		return
 	end
+	if fromDetails and not questReturnView then questReturnView = { u, v, zoom } end
 	GlideTo(wu, wv, (zone and zone ~= WORLD) and FitZoom(zone) or zoom)
 	diag.quest = diag.quest .. (", went to %.3f, %.3f"):format(wu, wv)
 end
@@ -1073,7 +1075,7 @@ local function Show()
 	-- (opened for a quest's details, the tracker's click: to that quest, as they'd have it)
 	local d = _G.QuestMapFrame and QuestMapFrame.DetailsFrame
 	picked = nil
-	if d and d:IsShown() and d.questID then ToQuest(d.questID, d.questMapID) end
+	if d and d:IsShown() and d.questID then ToQuest(d.questID, d.questMapID, true) end
 	if mod.OnPadView then mod.OnPadView(true) end   -- (API.lua: other addons told)
 end
 
@@ -1094,6 +1096,7 @@ local function Hide()
 	ShowArea()
 	if built then pcall(place.Blizzard, 1) end
 	glide, lastX, lastY, picked = nil, nil, nil, nil
+	questReturnView = nil
 	if sc and sc.Child then sc.Child:SetAlpha(1) end
 	if mod.OnPadView then mod.OnPadView(false) end
 end
@@ -1334,17 +1337,21 @@ local function Setup()
 	if map.NavigateToParentMap then
 		hooksecurefunc(map, "NavigateToParentMap", function() if view:IsShown() then Step(false) end end)
 	end
+	local journal = _G.QuestMapFrame
+	local details = journal and journal.DetailsFrame
 	-- a quest's details opened in the quest log beside the map: the view to that quest (ToQuest)
 	if type(_G.QuestMapFrame_ShowQuestDetails) == "function" then
 		diag.questHooks = "details"
 		hooksecurefunc("QuestMapFrame_ShowQuestDetails", function(questID)
-			local d = _G.QuestMapFrame and QuestMapFrame.DetailsFrame
-			ToQuest(questID, d and d.questMapID)
+			ToQuest(questID, details and details.questMapID, details and details:IsShown())
 		end)
 	end
-	local details = _G.QuestMapFrame and QuestMapFrame.DetailsFrame
 	if details and details.HookScript then
-		details:HookScript("OnHide", function() picked = nil end)   -- (the same quest again goes to it again)
+		details:HookScript("OnHide", function()
+			local previous = questReturnView
+			picked, questReturnView = nil, nil
+			if previous and On() and map:IsShown() and view:IsShown() then mod.ShowNow(unpack(previous)) end
+		end)
 	end
 	-- the left stick pressed: its waypoint put again where this view's cursor is (PadPressed)
 	if map.GamepadTryPlaceWaypoint then
@@ -1362,13 +1369,31 @@ local function Setup()
 	end)
 	local owner = {}
 	ns.RegisterEvent(owner, "USER_WAYPOINT_UPDATED", OnWaypoint)
+	local mouseAt
+	local function JournalListShown()
+		return journal and journal:IsShown() and not (details and details:IsShown())
+	end
+	local function QuestLogMouse(_, _, button)
+		if button ~= "LeftButton" or not mod.db.padQuestMouseJump then return end
+		if built and On() and view:IsShown() and JournalListShown() then mouseAt = GetTime() end
+	end
+	map:HookScript("OnHide", function() mouseAt = nil end)
+	ns.RegisterEvent(owner, "GLOBAL_MOUSE_DOWN", QuestLogMouse)
+	ns.RegisterEvent(owner, "GLOBAL_MOUSE_UP", QuestLogMouse)
+	local tracked = C_SuperTrack and ns.Safe.Call(C_SuperTrack.GetSuperTrackedQuestID)
 	ns.RegisterEvent(owner, "SUPER_TRACKING_CHANGED", function()
 		if built and mod.RefreshWaypoint then pcall(mod.RefreshWaypoint) end
 		-- X on a quest in the log or its details (Blizzard's FocusSelectedQuest, bound as a closure made as its
 		-- map was set up, so not hookable): focused, the view to it; unfocused, left as it is
 		local inLog = (map.IsQuestFocused and map:IsQuestFocused()) or (map.IsQuestDetailsFocused and map:IsQuestDetailsFocused())
-		local q = C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID and C_SuperTrack.GetSuperTrackedQuestID()
-		if inLog and q and q ~= 0 then
+		local q = C_SuperTrack and ns.Safe.Call(C_SuperTrack.GetSuperTrackedQuestID)
+		local changed = q ~= tracked
+		tracked = q
+		-- The mouse menu can take gamepad focus away from the journal before the game changes the active quest.
+		local fromMouse = changed and mouseAt and mod.db.padQuestMouseJump and GetTime() - mouseAt <= 1
+			and JournalListShown() and not InCombatLockdown()
+		if changed then mouseAt = nil end
+		if (inLog or fromMouse) and q and q ~= 0 then
 			picked = nil
 			ToQuest(q)
 		end
