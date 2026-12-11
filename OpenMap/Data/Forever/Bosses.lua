@@ -33,6 +33,8 @@ local translated = {
 		[2998] = { "Salzrücken", "Schemenzahn", "Hochlandschrecken", "Reliktwächter" },
 		[2999] = { "Welkzahn", "Der Verlassene", "Der Schlächter", "Rath'mael", "Hauptmann von Lordaeron", "Viktor der Üble", "Bjork" },
 		[3065] = { "Faldrim Anvilmar", "Infurnus", "Plünderung", "Durgen Dirgehammer" },
+		[2981] = { "Bandalar, Hüter des Gipfels", "Alter Finsterlauerer", "Zeitverlorenes Bataillon", "Sylvestris und Sturmgeist", "Priesterin der Finsternis", "The Restoration of Ala'ro", "Tracker Stillwind", "Urtum des Verfalls", "Gharalis der Abgründige", "Kathris die Verwunschene", "Rat der Dornen", "Nythus der Traumgebundene", "Der Wildniskönig" },
+		[3052] = { "Well of Sorrow", "Chillhowl" },
 	},
 	esES = {
 		[33] = { "Rethilgore", "Zarpador el Carnicero", "Barón Filargenta", "Comandante Vallefont", "Odo el Cegato", "Fenrus el Devorador", "Maestro de lobos Nandos", "Archimago Arugal" },
@@ -64,6 +66,8 @@ local translated = {
 		[2998] = { "Espinasal", "Sombradiente", "Horror de las Tierras Altas", "Guardián de reliquias" },
 		[2999] = { "Colmimarchito", "El Abandonado", "El Carnicero", "Rath'mael", "Capitán de Lordaeron", "Viktor el Abyecto", "Bjork" },
 		[3065] = { "Faldrim Yunquemar", "Infurnus", "Saqueo", "Durgen Martillo Funesto" },
+		[2981] = { "Bandalar, Guardián de la Cima", "Viejo Acechapenumbras", "Batallón Tiempo Perdido", "Sylvestris and Stormwraith", "Sacerdotisa del Eclipse", "El renacer de Ala'ro", "Tracker Stillwind", "Anciano de la Descomposición", "Gharalis el Abisal", "Kathris the Haunted", "Consejo de las Espinas", "Nythus el Vinculasueño", "El Rey Salvaje" },
+		[3052] = { "Well of Sorrow", "Chillhowl" },
 	},
 	esMX = {
 		[33] = { "Rethilgore", "Zarpador el Carnicero", "Barón Filargenta", "Comandante Vallefont", "Odo el Vigía Ciego", "Fenrus el Devorador", "Maestro de lobos Nandos", "Archimago Arugal" },
@@ -95,6 +99,8 @@ local translated = {
 		[2998] = { "Salespina", "Dentumbra", "Horror de las Tierras Altas", "Guardián de reliquias" },
 		[2999] = { "Marchitacolmillos", "El Abandonado", "El Carnicero", "Rath'mael", "Capitán de Lordaeron", "Viktor, el Vil", "Bjork" },
 		[3065] = { "Faldrim Yunquemar", "Infurnus", "Saqueador", "Durgen Martillo de Endecha" },
+		[2981] = { "Bandalar, guardián de la cima", "Antiguo acechador penumbroso", "Batallón Perdido en el Tiempo", "Sylvestris y Tempestánima", "Sacerdotisa del Eclipse", "La restauración de Ala'ro", "Rastreador Ventoleve", "Anciano de la descomposición", "Gharalis, el Abisal", "Kathris, la Atormentada", "Consejo de Espinas", "Nythus, el Atasueños", "El Rey Salvaje" },
+		[3052] = { "Well of Sorrow", "Chillhowl" },
 	},
 	frFR = {
 		[33] = { "Rethilgore", "Tranchegriffe le Boucher", "Baron d'Argelaine", "Commandant Springvale", "Odo l'Aveugle", "Fenrus le Dévoreur", "Maître-loup Nandos", "Archimage Arugal" },
@@ -126,6 +132,8 @@ local translated = {
 		[2998] = { "Seléchine", "Dent-Sombre", "Horreur des hautes-terres", "Gardien des reliques" },
 		[2999] = { "Croc-Flétri", "L’Abandonné", "Le Boucher", "Rath’mael", "Capitaine de Lordaeron", "Viktor le Vil", "Bjork" },
 		[3065] = { "Faldrim Courbenclume", "Infurnus", "Pillage", "Durgen Mornemartel" },
+		[2981] = { "Bandalar, gardien du sommet", "Vieux Sombrerôdeur", "Bataillon perdu dans le temps", "Sylvestris et Voltombre", "Prêtresse de l’éclipse", "La restauration d’Ala’ro", "Tracker Stillwind", "Ancien de la putréfaction", "Gharalis l’Abyssal", "Kathris the Haunted", "Conseil des Épines", "Nythus le Ligerêve", "Le roi sauvage" },
+		[3052] = { "Well of Sorrow", "Chillhowl" },
 	},
 	itIT = {
 		[33] = { "Rethilgore", "Razorclaw the Butcher", "Baron Silverlaine", "Commander Springvale", "Odo the Blindwatcher", "Fenrus the Devourer", "Wolf Master Nandos", "Archmage Arugal" },
@@ -157,6 +165,8 @@ local translated = {
 		[2998] = { "Saltspine", "Shadetooth", "Highland Horror", "Relic Guardian" },
 		[2999] = { "Witherfang", "The Abandoned", "The Butcher", "Rath'mael", "Lordaeron Captain", "Viktor the Vile", "Bjork" },
 		[3065] = { "Faldrim Anvilmar", "Infurnus", "Plunder", "Durgen Dirgehammer" },
+		[2981] = { "Bandalar, Summit Guardian", "Old Gloomlurker", "Time-Lost Battalion", "Sylvestris and Stormwraith", "Priestess of the Eclipse", "The Restoration of Ala'ro", "Tracker Stillwind", "Ancient of Decay", "Gharalis the Abyssal", "Kathris the Haunted", "Council of Thorns", "Nythus the Dreambound", "The Wild King" },
+		[3052] = { "Well of Sorrow", "Chillhowl" },
 	},
 	koKR = {
 		[33] = { "레실고어", "도살자 칼날발톱", "남작 실버레인", "사령관 스프링베일", "눈먼감시자 오도", "파멸의 펜루스", "늑대왕 난도스", "대마법사 아루갈" },
@@ -188,6 +198,8 @@ local translated = {
 		[2998] = { "소금가시", "그늘이빨", "고원 공포", "유물 수호자" },
 		[2999] = { "쇠퇴송곳니", "버려진 자", "도살자", "라스마엘", "로데론 부대장", "비열한 빅토르", "비요크" },
 		[3065] = { "팔드림 앤빌마", "인퍼르누스", "약탈골렘", "드루겐 더지해머" },
+		[2981] = { "정상의 수호자 반달라", "늙은 암울잠복자", "잃어버린 시간의 대대", "Sylvestris and Stormwraith", "월식의 여사제", "The Restoration of Ala'ro", "Tracker Stillwind", "부패의 고대정령", "심연의 가랄리스", "Kathris the Haunted", "가시 의회", "꿈결속자 니투스", "야생왕" },
+		[3052] = { "슬픔의 샘", "한기포효" },
 	},
 	ptBR = {
 		[33] = { "Rethilgore", "Garraguda, o Açougueiro", "Barão Silverlaine", "Comandante Floraval", "Odo, o Vigia Cego", "Fenrus, o Devorador", "Nandos, o Mestre de Lobos", "Arquimago Arugal" },
@@ -219,6 +231,8 @@ local translated = {
 		[2998] = { "Salespino", "Caninumbra", "Horror do Planalto", "Guardião da Relíquia" },
 		[2999] = { "Sugapresa", "O Abandonado", "O Carniceiro", "Rath'mael", "Capitão de Lordaeron", "Viktor, o Vil", "Bjork" },
 		[3065] = { "Faldrim Sidermar", "Infurnus", "Butim", "Durgen Martelúgubre" },
+		[2981] = { "Bandalar, Guardião do Cume", "Velho Espreitreva", "Batalhão Perdido no Tempo", "Sylvestris and Stormwraith", "Sacerdotisa do Eclipse", "The Restoration of Ala'ro", "Rastreador Brisacalma", "Anciente da Decomposição", "Gharalis, o Abissal", "Kathris, a Assombrada", "Concílio dos Espinhos", "Nythus, o Atado aos Sonhos", "O Rei Selvagem" },
+		[3052] = { "Well of Sorrow", "Chillhowl" },
 	},
 	ruRU = {
 		[33] = { "Ретилгор", "Остроклык Мясник", "Барон Сребролен", "Командир Ручьедол", "Одо Слепой Страж", "Фенрус Пожиратель", "Командир воргенов Нандос", "Верховный маг Аругал" },
@@ -250,6 +264,8 @@ local translated = {
 		[2998] = { "Солеспин", "Тенезуб", "Ужас нагорья", "Страж реликвий" },
 		[2999] = { "Сухожвал", "Покинутый", "Мясник", "Рат'маэль", "Лордеронский капитан", "Виктор Вероломный", "Бьорк" },
 		[3065] = { "Фалдрим Старая Наковальня", "Инфурий", "Крад", "Дарген Сокрушающий Молот" },
+		[2981] = { "Бандалар Страж Пика", "Старый мглистый скрытень", "Затерянный во времени батальон", "Sylvestris and Stormwraith", "Жрица Затмения", "Восстановление Ала'ро", "Tracker Stillwind", "Древо Гниения", "Гаралис Пучинный", "Kathris the Haunted", "Совет Шипов", "Нифий Грань Сна", "Дикий Король" },
+		[3052] = { "Well of Sorrow", "Chillhowl" },
 	},
 	zhCN = {
 		[33] = { "雷希戈尔", "屠夫拉佐克劳", "席瓦莱恩男爵", "指挥官斯普林瓦尔", "盲眼守卫奥杜", "吞噬者芬鲁斯", "狼王南杜斯", "大法师阿鲁高" },
@@ -281,6 +297,8 @@ local translated = {
 		[2998] = { "盐脊", "暗齿", "高地恐魔", "遗迹守卫者" },
 		[2999] = { "枯牙", "被遗弃者", "屠夫", "拉斯玛尔", "洛丹伦上尉", "邪恶的维克多", "比约克" },
 		[3065] = { "法德林·安威玛尔", "茵弗努斯", "劫掠者", "杜根·挽锤" },
+		[2981] = { "Bandalar, Summit Guardian", "Old Gloomlurker", "Time-Lost Battalion", "Sylvestris and Stormwraith", "Priestess of the Eclipse", "The Restoration of Ala'ro", "Tracker Stillwind", "Ancient of Decay", "Gharalis the Abyssal", "Kathris the Haunted", "Council of Thorns", "Nythus the Dreambound", "The Wild King" },
+		[3052] = { "Well of Sorrow", "Chillhowl" },
 	},
 	zhTW = {
 		[33] = { "雷希戈爾", "屠夫拉佐克勞", "席瓦萊恩男爵", "指揮官斯普林瓦爾", "盲眼守衛奧杜", "吞噬者芬魯斯", "狼王南杜斯", "大法師阿魯高" },
@@ -312,6 +330,8 @@ local translated = {
 		[2998] = { "鹽脊", "蔭牙", "高地之懼", "聖物守護者" },
 		[2999] = { "枯萎之牙", "被棄者", "屠夫", "拉斯梅爾", "羅德隆隊長", "邪惡的維多", "布喬克" },
 		[3065] = { "法爾椎‧安威瑪", "英弗努斯", "掠奪者", "杜爾根‧戴格哈默" },
+		[2981] = { "『峰頂守護者』邦達拉爾", "老幽潛者", "時光流逝軍團", "席兒維絲翠與暴風怨靈", "月蝕女祭司", "阿萊洛的恢復", "追蹤者靜風", "腐朽古樹", "『深淵』嘉拉利斯", "陰森的卡思莉絲", "荊棘議會", "『夢縛者』奈瑟斯", "荒野之王" },
+		[3052] = { "Well of Sorrow", "Chillhowl" },
 	},
 }
 
