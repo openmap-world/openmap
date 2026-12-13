@@ -3169,8 +3169,8 @@ end
 --------------------------------------------------------------------------------
 -- Unexplored land up close, hidden or darkened. The minimap's detail (Close.lua) is drawn over the
 -- zones' art, and showed the land the hidden pieces leave blank, or as it is where they're darkened.
--- Over it, while it shows: hidden, where a zone's unexplored pieces are and no explored piece is (their
--- rectangles' difference, cut along every piece's edges into strips), the zone's blank art again;
+-- Over it, while it shows: hidden, the zone's blank art again in each unexplored piece's own shape, the
+-- whole piece (the explored pieces' rectangles reach far past their painted land);
 -- darkened, the shade a zone not found at all has (UNDISCOVERED), over the art and the minimap alike,
 -- in each unexplored piece's own shape (its art's alpha, soft-edged as the pieces' darkened copies
 -- are: in rectangles it was hard-edged up close, #101, #129), the copies under the minimap put away
@@ -3298,7 +3298,7 @@ function Shade.Hide.Shapes(mapID, p)
 	return out
 end
 
--- a zone's blank art over its hidden rectangles, drawn as its base art is (PlaceBase: on its territory,
+-- a zone's blank art over its unexplored pieces, drawn as its base art is (PlaceBase: on its territory,
 -- its colour-matched copy through its border band too)
 function Shade.Hide.Build(mapID, rects, un, grade)
 	local p = Place(mapID)
@@ -3345,38 +3345,34 @@ function Shade.Hide.BuildIn(f, p, files, mapID, rects, un, grade)
 	-- (only through each unexplored piece's own shape, its art's alpha: a rectangle also covered the land
 	-- around the shape, which the zone's art paints and which shows zoomed out, so up close that land got
 	-- the painted map over the minimap's detail, as if unexplored: #166 #156 #163 #247 #279 #370)
-	local shapes = Shade.Hide.Shapes(mapID, p)
-	for _, r in ipairs(rects) do
-		for j = math.floor(r[2] / th), math.ceil(r[4] / th) - 1 do
-			for k = math.floor(r[1] / tw), math.ceil(r[3] / tw) - 1 do
+	-- (each piece whole, not less the explored pieces' rectangles: those reach far past their painted land)
+	for _, s in ipairs(Shade.Hide.Shapes(mapID, p)) do
+		for j = math.floor(s.y0 / th), math.ceil(s.y1 / th) - 1 do
+			for k = math.floor(s.x0 / tw), math.ceil(s.x1 / tw) - 1 do
 				local file = files[j * cols + k + 1]
 				file = tonumber(file) or file
-				local cx0, cy0 = math.max(r[1], k * tw), math.max(r[2], j * th)
-				local cx1, cy1 = math.min(r[3], (k + 1) * tw), math.min(r[4], (j + 1) * th)
-				for _, s in ipairs(file and cx1 > cx0 and cy1 > cy0 and shapes or NONE) do
-					local x0, y0 = math.max(cx0, s.x0), math.max(cy0, s.y0)
-					local x1, y1 = math.min(cx1, s.x1), math.min(cy1, s.y1)
-					if x1 > x0 and y1 > y0 then
-						if not s.mask then
-							s.mask = f:CreateMaskTexture()
-							s.mask:SetTexture(s.file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-							Record(s.mask, p.left + s.x0 * p.sx, p.top + s.y0 * p.sy, s.fw * p.sx, s.fh * p.sy)   -- (the whole file)
-							s.mask.omRec.coverShape = true
-						end
-						for copy = 1, band and 2 or 1 do
-							local tex = f:CreateTexture(nil, "ARTWORK", nil, copy - 1)
-							tex:SetTexture(file, nil, nil, "TRILINEAR")
-							S.FadeIn(tex)
-							tex:SetTexCoord((x0 - k * tw) / tw, (x1 - k * tw) / tw, (y0 - j * th) / th, (y1 - j * th) / th)
-							Record(tex, p.left + x0 * p.sx, p.top + y0 * p.sy, (x1 - x0) * p.sx, (y1 - y0) * p.sy)
-							tex:AddMaskTexture(mask)
-							tex:AddMaskTexture(s.mask)
-							tex.omRec.coverMask = s.mask.omRec
-							tex:SetDesaturation(desat)
-							if copy == 2 then
-								tex:AddMaskTexture(band)
-								if m then tex:SetVertexColor(1 + (m[1] - 1) * strength, 1 + (m[2] - 1) * strength, 1 + (m[3] - 1) * strength, 1) end
-							end
+				local x0, y0 = math.max(s.x0, k * tw), math.max(s.y0, j * th)
+				local x1, y1 = math.min(s.x1, (k + 1) * tw), math.min(s.y1, (j + 1) * th)
+				if file and x1 > x0 and y1 > y0 then
+					if not s.mask then
+						s.mask = f:CreateMaskTexture()
+						s.mask:SetTexture(s.file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+						Record(s.mask, p.left + s.x0 * p.sx, p.top + s.y0 * p.sy, s.fw * p.sx, s.fh * p.sy)   -- (the whole file)
+						s.mask.omRec.coverShape = true
+					end
+					for copy = 1, band and 2 or 1 do
+						local tex = f:CreateTexture(nil, "ARTWORK", nil, copy - 1)
+						tex:SetTexture(file, nil, nil, "TRILINEAR")
+						S.FadeIn(tex)
+						tex:SetTexCoord((x0 - k * tw) / tw, (x1 - k * tw) / tw, (y0 - j * th) / th, (y1 - j * th) / th)
+						Record(tex, p.left + x0 * p.sx, p.top + y0 * p.sy, (x1 - x0) * p.sx, (y1 - y0) * p.sy)
+						tex:AddMaskTexture(mask)
+						tex:AddMaskTexture(s.mask)
+						tex.omRec.coverMask = s.mask.omRec
+						tex:SetDesaturation(desat)
+						if copy == 2 then
+							tex:AddMaskTexture(band)
+							if m then tex:SetVertexColor(1 + (m[1] - 1) * strength, 1 + (m[2] - 1) * strength, 1 + (m[3] - 1) * strength, 1) end
 						end
 					end
 				end
@@ -3452,7 +3448,7 @@ function Shade.Hide.Show(mapID)
 			z = nil
 		end
 		if not z then
-			z = (mode == "dim" and un > 0 or rects and #rects > 0) and Shade.Hide.Build(mapID, rects, un, mode)
+			z = un > 0 and Shade.Hide.Build(mapID, rects, un, mode)
 				or {}
 			z.un, z.gm, z.g1, z.g2 = un, mode, g1, g2
 			Shade.Hide.zones[mapID] = z

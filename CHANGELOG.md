@@ -1,5 +1,15 @@
 # OpenMap changelog
 
+## Unreleased
+
+### Fixed
+
+- **Unexplored land stays hidden up close beside explored land**: with unexplored areas hidden, zooming in where
+  the minimap's detail comes in showed that detail over unexplored parts of a zone next to explored ones, as if
+  explored (in Durotar, Kolkar Crag between the Valley of Trials and Sen'jin Village). The game's explored-area
+  pieces reach far past the land they paint, so an explored neighbour's piece took that land out of the cover.
+  Each unexplored piece is now covered whole, in its own shape.
+
 ## v0.8.18 (2026-12-11)
 
 ### New
