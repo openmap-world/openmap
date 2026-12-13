@@ -2674,8 +2674,8 @@ local function HoldStep(self)
 			t = self:CreateTexture(nil, "BACKGROUND")
 			t:SetAllPoints(self)
 			t:SetAlpha(0.01)
-			t:SetBlendMode("ADD")         -- (added as black: stacked, they showed as a dot, as in #45)
-			t:SetVertexColor(0, 0, 0)
+			t:SetBlendMode("ADD")         -- (tiny non-zero additive colour: invisible stacked, never skipped as zero-colour, #45)
+			t:SetVertexColor(0.001, 0.001, 0.001)
 			holdTex[i] = t
 		end
 		t:SetTexture(holdFiles[i])
@@ -2695,7 +2695,7 @@ function mod.HoldDungeonHere()
 	if not holdFrame then
 		holdFrame = CreateFrame("Frame")
 		holdFrame:SetFrameStrata("BACKGROUND")
-		holdFrame:SetSize(1, 1)
+		holdFrame:SetSize(8, 8)
 		holdFrame:SetPoint("BOTTOMLEFT", 0, 0)
 	end
 	for i = #files + 1, #holdTex do holdTex[i]:SetTexture(nil) holdTex[i]:Hide() end

@@ -942,34 +942,83 @@ local function ApplyExtras()
 end
 
 --------------------------------------------------------------------------------
--- Keep the map's art warm: the game lets go of the files of a map that's closed, and every opening
--- read them again (blank parchment, the minimap fading in, a moment each time). As the map closes,
--- each file shown on it is drawn on a frame that stays shown, a pixel across at almost no alpha, out
--- of sight, till the map opens again (/openmap warm turns it off and on)
+-- Keep the map's art warm: the game lets go of the files of a map that's closed
+-- (or culled off-screen), and every opening read them again (blank parchment, the
+-- minimap fading in, a moment each time). Held in a persistent LRU cache on a small
+-- frame that stays shown (8x8 px, tiny non-zero additive colour so nothing shows yet
+-- the renderer never skips or drops it on reopen). World / baked tiles are pinned
+-- once in the background; visited views, active masks and zones around you stay in
+-- the LRU cache across map opens and closes (/openmap warm turns it off and on).
 --------------------------------------------------------------------------------
 
-local WARM_MOST = 1200          -- files kept at the most (the view's: a few hundred)
+local WARM_MOST = 1800          -- files kept at the most (pinned world/baked/cities + LRU views)
 local warmFrame, warmTex, warmN = nil, {}, 0
+local Warm = {
+	byFile = {},                -- file -> slot index (1..warmN)
+	slotFile = {},              -- slot index -> file
+	stamp = {},                 -- slot index -> last-touched sequence number
+	pinned = {},                -- slot index -> true (never evicted: world / baked tiles)
+	seq = 0,
+	worldDone = false,          -- whether S.WarmWorldFiles() has been queued
+	queue = {},                 -- { { file, pin }, ... } fed a few per frame out of combat
+	queued = {},                -- file -> queue entry (dedup while waiting in queue)
+	qAt = 1,
+	step = 10,
+}
 -- a texture on the warm frame (made the first time a slot is wanted)
-local function WarmSlot(list, i)
-	local t = list[i]
+local function WarmSlot(i)
+	local t = warmTex[i]
 	if not t then
 		if not warmFrame then
 			warmFrame = CreateFrame("Frame")
 			warmFrame:SetFrameStrata("BACKGROUND")
-			warmFrame:SetSize(1, 1)
+			warmFrame:SetSize(8, 8)
 			warmFrame:SetPoint("BOTTOMLEFT", 0, 0)
 		end
 		t = warmFrame:CreateTexture(nil, "BACKGROUND")
 		t:SetAllPoints(warmFrame)
 		t:SetAlpha(0.01)
-		-- (drawn, so the file stays loaded, but added as black: hundreds stacked on one pixel
-		-- showed as a white dot in the screen's corner, #45)
+		-- (drawn, so the file stays loaded, with a tiny non-zero additive colour:
+		-- invisible even stacked, while never skipped as zero-colour by the renderer, #45)
 		t:SetBlendMode("ADD")
-		t:SetVertexColor(0, 0, 0)
-		list[i] = t
+		t:SetVertexColor(0.001, 0.001, 0.001)
+		warmTex[i] = t
 	end
 	return t
+end
+local function WarmTouch(file, pin)
+	if not file then return end
+	Warm.seq = Warm.seq + 1
+	local idx = Warm.byFile[file]
+	if idx then
+		Warm.stamp[idx] = Warm.seq
+		if pin then Warm.pinned[idx] = true end
+		local t = warmTex[idx]
+		if t and not t:IsShown() then t:Show() end
+		return
+	end
+	if warmN < WARM_MOST then
+		warmN = warmN + 1
+		idx = warmN
+	else
+		local best, bestStamp = nil, math.huge
+		for i = 1, warmN do
+			if not Warm.pinned[i] and (Warm.stamp[i] or 0) < bestStamp then
+				best, bestStamp = i, Warm.stamp[i] or 0
+			end
+		end
+		if not best then return end
+		idx = best
+		local old = Warm.slotFile[idx]
+		if old then Warm.byFile[old] = nil end
+	end
+	local t = WarmSlot(idx)
+	t:SetTexture(file)
+	t:Show()
+	Warm.byFile[file] = idx
+	Warm.slotFile[idx] = file
+	Warm.stamp[idx] = Warm.seq
+	Warm.pinned[idx] = pin and true or nil
 end
 -- (a frame with more regions than this isn't read: { f:GetRegions() } that long overflows Lua's stack, #414.
 -- The art's own frames have a few hundred; thousands are icons' hidden anchors, no files to hold)
@@ -978,9 +1027,11 @@ local function WarmCollect(f, files, seen)
 	local many = f.GetNumRegions and f:GetNumRegions() > WARM_REGIONS
 	for _, r in ipairs(many and EMPTY or { f:GetRegions() }) do
 		if #files >= WARM_MOST then return end
+		local isMask = r:IsObjectType("MaskTexture")
 		-- (a zone texture still fading in as the map closed is at alpha 0 but has its file: kept too,
-		-- or that part of the view came in late again at the next opening. omStep: Stitch's loader fade)
-		if r:IsObjectType("Texture") and r:IsShown() and ((r:GetAlpha() or 0) > 0 or r.omStep) then
+		-- or that part of the view came in late again at the next opening. Active masks are anchored.)
+		if (r:IsObjectType("Texture") or isMask) and r:IsShown()
+			and ((isMask and r.GetPoint and r:GetPoint() ~= nil) or (not isMask and ((r:GetAlpha() or 0) > 0 or r.omStep))) then
 			local file = r:GetTexture()
 			if file and not seen[file] then seen[file] = true files[#files + 1] = file end
 		end
@@ -997,121 +1048,87 @@ local function WarmHold()
 	local files = {}
 	local ok, err = pcall(WarmCollect, root, files, {})
 	if not ok then geterrorhandler()(err) return end
-	for i, file in ipairs(files) do
-		local t = WarmSlot(warmTex, i)
-		-- A quick reopen can leave files held. Slots past warmN are new or already released.
-		local empty = i > warmN
-		if empty or t:GetTexture() ~= file then t:SetTexture(file) end
-		if empty or not t:IsShown() then t:Show() end
-	end
-	for i = #files + 1, warmN do warmTex[i]:SetTexture(nil) warmTex[i]:Hide() end
-	warmN = #files
+	for _, file in ipairs(files) do WarmTouch(file, false) end
 	if warmFrame then warmFrame:Show() end
 end
 
--- ...and, while the map is closed, the files round you (S.WarmFiles): the map opens centred on you, so
--- after travelling the held view was another place's, and at a session's first opening (a login, a
--- /reload) nothing was held, and the art came in over a moment. Set a few a frame (`step`), out of
--- combat and only while the map is closed, once the map is built and again on reaching a new zone;
--- let go with the held view as the map opens (warmRelease). One table: the file has many locals
-local Around = { MOST = 400, step = 10, tex = {}, n = 0, files = nil, at = 1, mapID = nil }
+-- Background feeder: warms world / baked tiles once (pinned) and the player's zone + neighbours
+-- a few files a frame out of combat while the map is closed, keeping everything in the LRU cache.
+local Around = { MOST = 500, mapID = nil }
 Around.feed = CreateFrame("Frame")
 Around.feed:Hide()
-Around.feed:SetScript("OnUpdate", function(self)
-	-- (a fight began: paused till it ends, PLAYER_REGEN_ENABLED; the map opened: dropped, WarmLetGo)
-	if map:IsShown() or InCombatLockdown() or not Around.files then self:Hide() return end
-	mod.TimeAfter("art round you warmed (a frame's worth)", function()
-		local files = Around.files
-		for _ = 1, Around.step do
-			local i = Around.at
-			if i <= #files then
-				local t = WarmSlot(Around.tex, i)
-				t:SetTexture(files[i])
-				t:Show()
-				Around.at = i + 1
-				-- (the slots in use so far, an earlier set's beyond them included: what the opening lets go)
-				if i > Around.n then Around.n = i end
-			elseif Around.n > #files then
-				-- Leaving a zone can drop hundreds of files. Share the feed's per-frame limit.
-				Around.tex[Around.n]:SetTexture(nil)
-				Around.tex[Around.n]:Hide()
-				Around.n = Around.n - 1
+local function WarmQueue(files, pin)
+	if not files or #files == 0 then return end
+	local q, queued = Warm.queue, Warm.queued
+	for _, file in ipairs(files) do
+		if file then
+			if Warm.byFile[file] then
+				WarmTouch(file, pin)
+			elseif queued[file] then
+				if pin then queued[file][2] = true end
 			else
-				break
+				local item = { file, pin and true or false }
+				queued[file] = item
+				q[#q + 1] = item
 			end
 		end
-		if Around.at > #files and Around.n <= #files then Around.files = nil end
+	end
+	if Warm.qAt <= #q and not map:IsShown() and not InCombatLockdown() then Around.feed:Show() end
+end
+Around.feed:SetScript("OnUpdate", function(self)
+	if mod.db.keepWarm == false or map:IsShown() or InCombatLockdown() then self:Hide() return end
+	local q = Warm.queue
+	if Warm.qAt > #q then wipe(q) wipe(Warm.queued) Warm.qAt = 1 self:Hide() return end
+	mod.TimeAfter("art round you warmed (a frame's worth)", function()
+		for _ = 1, Warm.step do
+			local i = Warm.qAt
+			if i > #q then break end
+			Warm.qAt = i + 1
+			local item = q[i]
+			Warm.queued[item[1]] = nil
+			WarmTouch(item[1], item[2])
+		end
 	end)
 	if warmFrame then warmFrame:Show() end
-	if not Around.files then self:Hide() end
+	if Warm.qAt > #q then wipe(q) wipe(Warm.queued) Warm.qAt = 1 self:Hide() end
 end)
 function mod.WarmAround()
 	if mod.db.keepWarm == false or not ns.MapStitch.IsBuilt() or not ns.MapStitch.WarmFiles then return end
-	if map:IsShown() then return end              -- (open: its own textures hold the files)
-	if InCombatLockdown() then                    -- (after the fight: a few ms a frame aren't wanted in it)
+	if map:IsShown() then return end
+	if InCombatLockdown() then
 		C_Timer.After(3, mod.WarmAround)
 		return
 	end
+	-- Warm the player's current zone + neighbours first (priority for the next opening)
 	local mapID = ns.Safe.Value(C_Map.GetBestMapForUnit("player"))
-	if not mapID or (mapID == Around.mapID and Around.n > 0) then return end
-	local files = ns.MapStitch.WarmFiles(mapID, Around.MOST)
-	if #files == 0 then return end
-	Around.mapID, Around.files, Around.at = mapID, files, 1
-	Around.feed:Show()
-end
--- Let go a few files a frame (WARM_STEP), from a moment into the opening (the map's own textures
--- drawn by then, holding the files themselves): all in one frame, the game unloaded the rest at once,
--- a stall of about a second each time the map opened. The map closing stops it (WarmHold holds again)
-local WARM_STEP = 15            -- files let go a frame: 1,200 over about 1.5 s
-local warmRelease = CreateFrame("Frame")
-warmRelease:Hide()
-warmRelease:SetScript("OnUpdate", function(self)
-	if not map:IsShown() or not warmFrame then self:Hide() return end
-	mod.TimeAfter("warm art let go (a frame's worth)", function()
-		for _ = 1, WARM_STEP do
-			if warmN > 0 then
-				warmTex[warmN]:SetTexture(nil)
-				warmTex[warmN]:Hide()
-				warmN = warmN - 1
-			elseif Around.n > 0 then          -- (the files round you after the held view's)
-				Around.tex[Around.n]:SetTexture(nil)
-				Around.tex[Around.n]:Hide()
-				Around.n = Around.n - 1
-			else
-				break
-			end
+	if mapID and mapID ~= Around.mapID then
+		local files = ns.MapStitch.WarmFiles(mapID, Around.MOST)
+		if #files > 0 then
+			Around.mapID = mapID
+			WarmQueue(files, false)
 		end
-	end)
-	if warmN == 0 and Around.n == 0 then
-		Around.mapID = nil                        -- (let go: the next closing warms round you again)
-		warmFrame:Hide()
-		self:Hide()
 	end
-end)
-local function WarmStop()
-	-- Invalidate a delayed release from an earlier opening, even if the map is open again.
-	Around.releaseGeneration = (Around.releaseGeneration or 0) + 1
-	warmRelease:Hide()
+	-- Pin world / continent / city / baked zone tiles once per session so they stay cached
+	if not Warm.worldDone and ns.MapStitch.WarmWorldFiles then
+		local worldFiles = ns.MapStitch.WarmWorldFiles(900)
+		Warm.worldDone = true
+		if #worldFiles > 0 then WarmQueue(worldFiles, true) end
+	end
+	if Warm.qAt <= #Warm.queue then Around.feed:Show() end
 end
 local function WarmLetGo()
-	-- (the map open reads its own files: a warming still under way is dropped, its slots let go below)
+	-- Only pause background feeding while the map is open; keep the LRU warm cache resident
 	Around.feed:Hide()
-	Around.files = nil
-	WarmStop()
-	if not warmFrame or mod.db.keepWarm == false then return end
-	local generation = Around.releaseGeneration
-	C_Timer.After(1, function()
-		if generation == Around.releaseGeneration and map:IsShown() and warmFrame then warmRelease:Show() end
-	end)
 end
 function mod:ToggleWarm()
 	mod.db.keepWarm = mod.db.keepWarm == false
 	if not mod.db.keepWarm then
-		WarmStop()
 		Around.feed:Hide()
+		wipe(Warm.queue) wipe(Warm.queued) Warm.qAt = 1
+		wipe(Warm.byFile) wipe(Warm.slotFile) wipe(Warm.stamp) wipe(Warm.pinned)
+		Warm.seq, Warm.worldDone, Around.mapID = 0, false, nil
 		for i = 1, warmN do warmTex[i]:SetTexture(nil) warmTex[i]:Hide() end
-		for i = 1, Around.n do Around.tex[i]:SetTexture(nil) Around.tex[i]:Hide() end
-		warmN, Around.n, Around.files, Around.mapID = 0, 0, nil, nil
+		warmN = 0
 		if warmFrame then warmFrame:Hide() end
 	else
 		mod.WarmAround()
@@ -1325,12 +1342,9 @@ function mod:SetupExtras(worldMap)
 	map, sc = worldMap, worldMap.ScrollContainer
 	map:HookScript("OnShow", function() fader:SetShown((mod.db.moveFade or 0) > 0) ApplyFpsCap() end)
 	map:HookScript("OnHide", function() fader:Hide() faded = 1 SetFade(1) ApplyFpsCap() end)
-	-- (and round you again: the view it closed on can be another place's, and the opening is centred on
-	-- you. Around.mapID cleared: a closing in the middle of the let-go left that set part held)
+	-- Keep the visited view and active masks in the LRU cache, and warm around the player / world if needed
 	map:HookScript("OnHide", function()
-		WarmStop()
 		mod.TimeClose("warm art held", WarmHold)
-		Around.mapID = nil
 		C_Timer.After(0.5, mod.WarmAround)
 	end)
 	map:HookScript("OnShow", WarmLetGo)
@@ -1338,7 +1352,7 @@ function mod:SetupExtras(worldMap)
 	-- paused goes on once it's over)
 	ns.RegisterEvent(Around, "ZONE_CHANGED_NEW_AREA", function() C_Timer.After(2, mod.WarmAround) end)
 	ns.RegisterEvent(Around, "PLAYER_REGEN_ENABLED", function()
-		if Around.files and not map:IsShown() then Around.feed:Show() end
+		if mod.db.keepWarm ~= false and Warm.qAt <= #Warm.queue and not map:IsShown() then Around.feed:Show() end
 	end)
 	hooksecurefunc(map, "SetAlpha", KeepFade)
 	SetUpAllPins()

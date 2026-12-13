@@ -3585,14 +3585,30 @@ function S.WarmFiles(mapID, most)
 			files[#files + 1] = file
 		end
 	end
-	for _, e in ipairs(zoneTex[mapID] or NONE) do
-		local tex = e[1]
-		Add(tex.omFile or tex:GetTexture())
+	local function AddZone(id)
+		local masks = Live and Live.masks and Live.masks[id]
+		for _, rec in ipairs(masks or NONE) do
+			if rec[1] and rec[1].GetTexture then Add(rec[1]:GetTexture()) end
+		end
+		for _, c in ipairs(cities or NONE) do
+			if c.mapID == id then
+				for _, reg in ipairs({ c[1]:GetRegions() }) do
+					if reg:IsObjectType("MaskTexture") then Add(reg:GetTexture()) end
+				end
+				if S.CityMinimapFiles then S.CityMinimapFiles(id, Add) end
+			end
+		end
+		for _, e in ipairs(zoneTex[id] or NONE) do
+			local tex = e[1]
+			Add(tex.omFile or tex:GetTexture())
+		end
 	end
+	AddZone(mapID)
+	if S.MinimapFilesIn then S.MinimapFilesIn(l, t, r, b, Add) end
+	local mw, mh = (r - l) / 2, (b - t) / 2
+	local u0, v0, u1, v1 = l - mw, t - mh, r + mw, b + mh
+	local cu, cv = (l + r) / 2, (t + b) / 2
 	if Baked.frame and Baked.use then
-		local mw, mh = (r - l) / 2, (b - t) / 2
-		local u0, v0, u1, v1 = l - mw, t - mh, r + mw, b + mh
-		local cu, cv = (l + r) / 2, (t + b) / 2
 		local near = {}
 		for _, tile in ipairs(Baked.tiles) do
 			if not tile.missing and tile.u1 > u0 and tile.u0 < u1 and tile.v1 > v0 and tile.v0 < v1 then
@@ -3602,6 +3618,72 @@ function S.WarmFiles(mapID, most)
 		end
 		table.sort(near, function(a, c) return a[1] < c[1] end)
 		for _, n in ipairs(near) do Add(n[2]) end
+	end
+	local neighbors = {}
+	for otherID in pairs(zoneTex) do
+		if otherID ~= mapID then
+			local ol, orr, ot, ob = S.Rect(otherID)
+			if ol and orr > u0 and ol < u1 and ob > v0 and ot < v1 then
+				local du, dv = (ol + orr) / 2 - cu, (ot + ob) / 2 - cv
+				neighbors[#neighbors + 1] = { du * du + dv * dv, otherID }
+			end
+		end
+	end
+	table.sort(neighbors, function(a, c) return a[1] < c[1] end)
+	for _, n in ipairs(neighbors) do
+		if #files >= most then break end
+		AddZone(n[2])
+	end
+	return files
+end
+
+-- World / continent backdrop, sea, land, cities (art, masks, minimap) and baked zone tiles:
+-- pinned once per session on clients whose world art fits within keep-warm (not cullBackdrop)
+function S.WarmWorldFiles(most)
+	local files = {}
+	if not S.built then return files end
+	most = most or 900
+	local seen = {}
+	local function Add(file)
+		if file and not seen[file] and #files < most then
+			seen[file] = true
+			files[#files + 1] = file
+		end
+	end
+	local function AddList(list)
+		for _, tex in ipairs(list or NONE) do
+			if tex and tex.GetTexture then Add(tex.omFile or tex:GetTexture()) end
+		end
+	end
+	local function AddMasks(frame)
+		if not frame or (frame.GetNumRegions and frame:GetNumRegions() > 4000) then return end
+		for _, r in ipairs({ frame:GetRegions() }) do
+			if r:IsObjectType("MaskTexture") and r.GetPoint and r:GetPoint() ~= nil then Add(r:GetTexture()) end
+		end
+	end
+	AddList(backdropSea)
+	AddList(worldCoast)
+	AddList(landFill)
+	AddList(S.chartOff)
+	AddMasks(root)
+	AddMasks(contRoot)
+	-- Clients with cullBackdrop (Retail's 12 continents) have thousands of world/continent tiles;
+	-- let the LRU cache and S.WarmFiles hold only the visited views and zones around the player.
+	if ns.ClientMaps and ns.ClientMaps.cullBackdrop then return files end
+	AddList(backdrop)
+	for _, c in ipairs(cities or NONE) do
+		AddMasks(c[1])
+		AddList(c.bannerTexs)
+		for _, e in ipairs(zoneTex[c.mapID] or NONE) do
+			local tex = e[1]
+			Add(tex.omFile or tex:GetTexture())
+		end
+		if S.CityMinimapFiles then S.CityMinimapFiles(c.mapID, Add) end
+	end
+	if Baked.frame and Baked.use and #Baked.tiles <= 400 then
+		for _, tile in ipairs(Baked.tiles) do
+			if not tile.missing then Add((tile.dir or Baked.path) .. tile.name) end
+		end
 	end
 	return files
 end
