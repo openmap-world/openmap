@@ -150,10 +150,11 @@ end
 
 -- the window as good as off the screen: less than its title bar's worth left on it to drag it back by
 local function OffScreen()
-	local l, r, t, b = map:GetLeft(), map:GetRight(), map:GetTop(), map:GetBottom()
-	local w, h = UIParent:GetWidth(), UIParent:GetHeight()
+	local Value = ns.Safe.Value
+	local l, r, t, b = Value(map:GetLeft()), Value(map:GetRight()), Value(map:GetTop()), Value(map:GetBottom())
+	local w, h = Value(UIParent:GetWidth()), Value(UIParent:GetHeight())
 	if not (l and r and t and b and w and h) then return false end
-	local s = (map:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+	local s = (Value(map:GetEffectiveScale()) or 1) / (Value(UIParent:GetEffectiveScale()) or 1)
 	l, r, t, b = l * s, r * s, t * s, b * s
 	return r < 40 or l > w - 40 or t < 30 or t > h + 10 or b > h - 30
 end
@@ -189,14 +190,18 @@ local function Apply(inside)
 	if not moveAny then
 		local w = mod.db.window
 		if w then
+			-- (each read through ns.Safe: in a fight a frame's place can be secret on this client, and arithmetic
+			-- on it is an error; unreadable, the saved place is put again)
+			local Value = ns.Safe.Value
 			local point, rel, relPoint, x, y = map:GetPoint(1)
-			if map:GetNumPoints() ~= 1 or point ~= w[1] or rel ~= UIParent or relPoint ~= w[2]
+			point, rel, relPoint, x, y = Value(point), Value(rel), Value(relPoint), Value(x), Value(y)
+			if Value(map:GetNumPoints()) ~= 1 or point ~= w[1] or rel ~= UIParent or relPoint ~= w[2]
 				or math.abs((x or 0) - w[3]) > 0.5 or math.abs((y or 0) - w[4]) > 0.5 then
 				map:ClearAllPoints()
 				map:SetPoint(w[1], UIParent, w[2], w[3], w[4])
 			end
 		end
-		if math.abs((map:GetScale() or 1) - mod.db.windowScale) > 0.001 then map:SetScale(mod.db.windowScale) end
+		if math.abs((ns.Safe.Value(map:GetScale()) or 1) - mod.db.windowScale) > 0.001 then map:SetScale(mod.db.windowScale) end
 		-- (a window saved off the screen, with no title bar left on it to drag it back by: put back where
 		-- Blizzard opens it, once this is done; /openmap reset does the same, #375)
 		if w and OffScreen() then C_Timer.After(0, function() mod:ResetWindow() end) end
@@ -216,6 +221,18 @@ local function Apply(inside)
 	end
 	ours = false
 	return refitted
+end
+
+-- Apply from a hook on the game's own code (ShowUIPanel, UpdateUIPanelPositions, the map's SetPoint ...): an error
+-- there doesn't stay in the hook, it stops the game's code that called it. Dying closes your windows
+-- (CloseAllWindows, which lays out the panels again: UpdateUIPanelPositions, with the map open) and only then
+-- shows Release Spirit, so one error left you dead with no way to release, nor a corpse to run back to, until a
+-- /reload (#598). So it's caught here and reported, and the game's code goes on
+local function ApplyFromGame(inside)
+	local ok, err = pcall(Apply, inside)
+	if ok then return end
+	ours = false                    -- (stopped halfway: not left set, or Apply never runs again)
+	geterrorhandler()(err)
 end
 
 -- maximized: Blizzard keeps the map art's shape (black bars at the sides on a wide
@@ -547,15 +564,15 @@ function mod:SetupWindow(worldMap)
 		-- put the saved place back whenever Blizzard lays the map out: opening shows the map first and
 		-- places it after (inside ShowUIPanel), so it's put back once that's done, not a moment later
 		map:HookScript("OnShow", Apply)
-		if ShowUIPanel then hooksecurefunc("ShowUIPanel", function(frame) if frame == map then Apply() end end) end
-		if UpdateUIPanelPositions then hooksecurefunc("UpdateUIPanelPositions", function() if map:IsShown() then Apply() end end) end
+		if ShowUIPanel then hooksecurefunc("ShowUIPanel", function(frame) if frame == map then ApplyFromGame() end end) end
+		if UpdateUIPanelPositions then hooksecurefunc("UpdateUIPanelPositions", function() if map:IsShown() then ApplyFromGame() end end) end
 		-- ... and the moment anything else sizes, scales or places the windowed map (Blizzard's
 		-- layout, its quest log widening it, its minimize ...), so it never shows elsewhere first.
 		-- (Not while it's being dragged: the drag places it, and the drop saves where it went.)
 		local dragging = false
 		local function Hold()
 			if ours or dragging or not map:IsShown() then return end
-			Apply(true)
+			ApplyFromGame(true)
 		end
 		for _, method in ipairs({ "SetSize", "SetWidth", "SetHeight", "SetScale", "SetPoint" }) do
 			if map[method] then hooksecurefunc(map, method, Hold) end
@@ -576,10 +593,10 @@ function mod:SetupWindow(worldMap)
 		-- Preserve only OpenMap's saved width/height. Move Any still controls
 		-- the window's position and scale, including any subsequent adjustments.
 		map:HookScript("OnShow", Apply)
-		if ShowUIPanel then hooksecurefunc("ShowUIPanel", function(frame) if frame == map then Apply() end end) end
-		if UpdateUIPanelPositions then hooksecurefunc("UpdateUIPanelPositions", function() if map:IsShown() then Apply() end end) end
+		if ShowUIPanel then hooksecurefunc("ShowUIPanel", function(frame) if frame == map then ApplyFromGame() end end) end
+		if UpdateUIPanelPositions then hooksecurefunc("UpdateUIPanelPositions", function() if map:IsShown() then ApplyFromGame() end end) end
 		local function RestoreSize()
-			if not ours and not sizing and map:IsShown() then Apply(true) end
+			if not ours and not sizing and map:IsShown() then ApplyFromGame(true) end
 		end
 		for _, method in ipairs({ "SetSize", "SetWidth", "SetHeight" }) do
 			if map[method] then hooksecurefunc(map, method, RestoreSize) end

@@ -21,6 +21,7 @@ PRELUDE = '''
         inCombat = false
         function InCombatLockdown() return inCombat end
         function hooksecurefunc(t, k, fn)
+            if type(t) == "string" then t, k, fn = _G, t, k end
             local orig = t[k]
             t[k] = function(...)
                 local r = { orig(...) }
@@ -356,6 +357,65 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(src.count("ClampOn()"), 2 + 1)      # (the grip's, the title bar's; and its own definition's name)
         on = src[src.index("local function ClampOn()"):]
         self.assertIn("InPvP()", on[:on.index("\nend")])
+
+
+class DeathTests(unittest.TestCase):
+    # Dying closes your windows and lays out the panels again (CloseAllWindows -> UpdateUIPanelPositions, with the
+    # map open), and only then shows Release Spirit. OpenMap's hook on UpdateUIPanelPositions ran in that call, so an
+    # error in it stopped the game's code there: no Release Spirit, no corpse to run back to, until a /reload (#598)
+    PLAYER_DEAD = '''
+        released = false
+        reported = {}
+        function geterrorhandler() return function(e) reported[#reported + 1] = tostring(e) end end
+        UpdateUIPanelPositions = function() end
+        function PlayerDead()           -- (UIParent's PLAYER_DEAD, cut down: CloseAllWindows, then the popup)
+            UpdateUIPanelPositions()
+            released = true
+        end
+        mod.db.window = { "TOPLEFT", "TOPLEFT", 100, -100 }
+    '''
+
+    def test_secret_place_in_a_fight_is_left_alone(self):
+        lua = load_window()
+        released, reported = lua.execute(self.PLAYER_DEAD + '''
+        -- (a place that's secret in a fight: arithmetic on it is an error)
+        local secretMT = {}
+        for _, mm in ipairs({ "__add", "__sub", "__mul", "__div", "__unm", "__lt", "__le", "__eq", "__concat" }) do
+            secretMT[mm] = function() error("attempt to use a secret value") end
+        end
+        local function Secret(v) return setmetatable({ v = v }, secretMT) end
+        ns.Safe.Value = function(v) if type(v) == "table" and getmetatable(v) == secretMT then return nil end return v end
+        function testMap:IsProtected() return false end   -- (alone: no group members' pins on it)
+        mod:SetupWindow(testMap)
+        inCombat = true
+        function testMap:GetPoint() return "TOPLEFT", UIParent, "TOPLEFT", Secret(100), Secret(-100) end
+        testMap.GetScale = function() return Secret(1) end
+        testMap.GetLeft = function() return Secret(100) end
+        PlayerDead()
+        return released, #reported
+        ''')
+        self.assertTrue(released)
+        self.assertEqual(0, reported)
+
+    def test_an_error_in_the_hook_does_not_stop_the_game(self):
+        lua = load_window()
+        released, reported, again = lua.execute(self.PLAYER_DEAD + '''
+        mod:SetupWindow(testMap)
+        local broken = true
+        local GetNumPoints = testMap.GetNumPoints
+        testMap.GetNumPoints = function(self) if broken then error("broken") end return GetNumPoints(self) end
+        PlayerDead()
+        local released, n = released, #reported
+        -- (stopped halfway, Apply still runs the next time)
+        broken = false
+        testMap:ClearAllPoints()
+        testMap:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+        UpdateUIPanelPositions()
+        return released, n, (testMap:GetPoint(1))
+        ''')
+        self.assertTrue(released)
+        self.assertEqual(1, reported)
+        self.assertEqual("TOPLEFT", again)
 
 
 class MoverTests(unittest.TestCase):

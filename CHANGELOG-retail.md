@@ -1,5 +1,14 @@
 # OpenMap changelog
 
+## Unreleased
+
+### Fixed
+
+- **Release Spirit after dying with the map open**: dying with OpenMap's window open could leave you dead with
+  no Release Spirit button and no corpse to run back to until a /reload. OpenMap's window code ran inside the
+  game's own closing of windows on death, and an error there stopped the game before it showed the button. It
+  now can't stop the game's code, and reads the window's place safely in a fight. ([#598](https://github.com/openmap-world/openmap/issues/598))
+
 ## v0.8.19 (2026-12-13)
 
 ### Fixed
