@@ -76,13 +76,20 @@ class CallSiteTests(unittest.TestCase):
 
     def test_ctrl_clicks_waypoint_in_a_fight_waits(self):
         own = function(NAV, "function mod.OwnViewWaypoint()")
-        self.assertIn('ns.OutOfCombat("waypoint", function()', own)
-        before = own.split('ns.OutOfCombat("waypoint"')[0]
-        self.assertNotIn("C_Map.SetUserWaypoint, UiMapPoint", before)
+        self.assertNotIn("SetUserWaypoint", own)
+        self.assertIn("WriteWaypoint(zone, zx, zy, true)", own)
+        write = function(NAV, "function WriteWaypoint(mapID, x, y, follow)")
+        self.assertIn("pcall(C_Map.SetUserWaypoint", write)
+        before = write.split("pcall(C_Map.SetUserWaypoint")[0]
+        self.assertIn("if InCombatLockdown() or Holding() then", before)
+        self.assertIn("Hold({ mapID, x, y,", before)
+        put = function(NAV, "local function PutHeld()")
+        self.assertNotIn("C_Map.", put)
+        self.assertLess(put.index('ns.OutOfCombat("waypoint", function()'), put.index("WriteWaypoint("))
 
     def test_every_other_waypoint_call_out_of_a_fight(self):
         for name, src in (("Nav.lua", NAV), ("Pins.lua", PINS)):
-            for m in re.finditer(r"pcall\(C_Map\.SetUserWaypoint, UiMapPoint", src):
+            for m in re.finditer(r"pcall\(C_Map\.(?:Set|Clear)UserWaypoint\b", src):
                 start = src.rfind("\nfunction ", 0, m.start())
                 start = max(start, src.rfind("\nlocal function ", 0, m.start()))
                 body = src[start:m.start()]

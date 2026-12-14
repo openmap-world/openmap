@@ -15,6 +15,7 @@ from lupa.lua51 import LuaRuntime
 
 
 ROOT = Path(__file__).resolve().parents[2] / "OpenMap" / "Map"
+CORE = (ROOT.parent / "Core.lua").read_text(encoding="utf-8")
 WORLDMAP = (ROOT / "WorldMap.lua").read_text(encoding="utf-8")
 NAV = (ROOT / "Nav.lua").read_text(encoding="utf-8")
 PINS = (ROOT / "Pins.lua").read_text(encoding="utf-8")
@@ -235,27 +236,32 @@ class NavTests(unittest.TestCase):
             function IsControlKeyDown() return ctrl end
             function IsAltKeyDown() return alt end
             function IsModifiedClick() return chat end
-            after = {}
-            ns = { OutOfCombat = function(key, fn) if fight then after[key] = fn else fn() end end }
+            ns, events = {}, {}
+            function ns.RegisterEvent(_, event, fn) events[event] = fn end
+            function ns.UnregisterEvent(_, event) events[event] = nil end
+            function geterrorhandler() return error end
+            function endFight() fight = false events.PLAYER_REGEN_ENABLED() end
             L = setmetatable({}, { __index = function(_, k) return k end })
             function Gold(s) return s end
             Safe = { XY = function(p) return p.x, p.y end }
             -- the game's waypoint (Blizzard set it at the cursor clamped to the zone underneath's edge)
             wp = { 1429, 1.0, 0.4 }
-            sets, tracked = 0, true
+            sets, tracked, combatWrite = 0, true, false
+            function writing() if fight then combatWrite = true end end
             C_Map = {
                 HasUserWaypoint = function() return wp ~= nil end,
                 GetUserWaypoint = function() return wp and { uiMapID = wp[1], position = { x = wp[2], y = wp[3] } } end,
-                SetUserWaypoint = function(p) sets = sets + 1 wp = { p.id, p.x, p.y } end,
-                ClearUserWaypoint = function() wp = nil end,
+                SetUserWaypoint = function(p) writing() sets = sets + 1 wp = { p.id, p.x, p.y } return true end,
+                ClearUserWaypoint = function() writing() wp = nil end,
                 GetMapInfo = function(id) return { mapType = id == 1415 and 2 or 3, name = "zone" } end,
                 CanSetUserWaypointOnMap = function(id) return id ~= 947 end,
             }
-            C_SuperTrack = { SetSuperTrackedUserWaypoint = function(on) tracked = on end,
+            C_SuperTrack = { SetSuperTrackedUserWaypoint = function(on) writing() tracked = on end,
                 IsSuperTrackingUserWaypoint = function() return tracked end }
             UiMapPoint = { CreateFromCoordinates = function(id, x, y) return { id = id, x = x, y = y } end }
             S = { WORLD = 947, Rect = function() return 0, 1, 0, 1 end,
-                ClearPinSet = function() end, AddPin = function(_, u, v, look) shown = look return { SetScript = function() end } end }
+                ClearPinSet = function() shown = nil end,
+                AddPin = function(_, u, v, look) shown, pinX, pinY = look, u, v return { SetScript = function() end } end }
             -- the cursor over the zone beside it (1436, its left half's x 0.2)
             function S.ChainAt(u, v) return { 947, 1415, u < 0.5 and 1429 or 1436 } end
             host = 1429
@@ -267,8 +273,12 @@ class NavTests(unittest.TestCase):
             function mod.ToWorld(id, x, y) return x, y end
             function mod.FromWorld(id, u, v) return (u % 0.5) * 2, v end
         """)
-        code = chunk(NAV, "local wpSet, RefreshWaypoint", "-- the waypoint followed to a point on a map")
+        self.lua.execute(chunk(CORE, "local afterFight, afterFightOwner", "-- OpenMap's windows closed"))
+        code = chunk(NAV, "local wpSet, RefreshWaypoint", "-- the pin button: the next click")
         self.lua.execute(code + "\n_G.PinClick = PinClick\n_G.RefreshWaypoint = RefreshWaypoint\nwpSet = {}\n")
+
+    def tearDown(self):
+        self.assertFalse(self.lua.eval("combatWrite"), "a game waypoint or tracking call ran in combat")
 
     def test_game_pin_put_where_the_click_was(self):
         # (#524: the click past the zone underneath's edge landed on the edge)
@@ -318,8 +328,119 @@ class NavTests(unittest.TestCase):
     def test_own_view_waypoint_after_the_fight(self):
         self.lua.execute("fight = true assert(mod.OwnViewWaypoint() == true)")
         self.assertEqual(self.lua.eval("sets"), 0)
-        self.lua.execute("fight = false after.waypoint()")
+        self.lua.execute("endFight()")
         self.assertEqual(self.lua.eval("wp[1]"), 1436)
+
+    def combat_click(self, options):
+        # The combat view calls OnCanvasClick directly. Use the real pin list, with the note window stubbed out.
+        self.lua.execute("""
+            fight, ctrl, active, own = true, true, true, { on = true }
+            function IsShiftKeyDown() return false end
+            function mod.OwnViewOn() return own.on end
+            function S.SetPinSetOn(_, on) assert(on) end
+            function map:EnumeratePinsByTemplate() assert(not fight) return function() end end
+            tinsert, strtrim, time = table.insert, function(s) return s end, function() return 0 end
+            mod.db.pins = { nextId = 1, list = {} }
+        """ + chunk(PINS, 'local PREFIX = "OpenMap"', '-- Sharing: addon messages') + """
+            set = {}
+            Edit = function(p) edited = p end
+        """ + chunk(PINS, 'function mod.AddPin(', '-- The list') +
+            chunk(WORLDMAP, "-- Blizzard's map-pin button (#324)", "-- one part of the setup") +
+            options + "\nassert(OnCanvasClick(true, 'LeftButton'))")
+
+    def test_combat_click_shows_the_new_point_before_the_game_can_take_it(self):
+        self.combat_click("mod.db.gamePin = true tracked = false")
+        self.assertEqual(self.lua.eval("mod.GameWaypointNow()[1]"), 1436)
+        self.assertAlmostEqual(self.lua.eval("pinX"), 0.2)
+        self.assertAlmostEqual(self.lua.eval("pinY"), 0.4)
+        self.assertEqual(self.lua.eval("shown.atlas"), "Waypoint-MapPin-Tracked")
+        self.assertEqual(self.lua.eval("wp[1]"), 1429)
+        self.assertFalse(self.lua.eval("tracked"))
+        self.lua.execute("endFight()")
+        self.assertEqual(self.lua.eval("sets"), 1)
+        self.assertTrue(self.lua.eval("tracked"))
+
+    def test_following_an_openmap_pin_in_combat_replaces_the_old_game_waypoint(self):
+        self.combat_click("mod.db.pinsFollowNew = true")
+        self.assertTrue(self.lua.eval("#mod.db.pins.list == 1 and edited == mod.db.pins.list[1]"))
+        self.assertEqual(self.lua.eval("shown.atlas"), "Waypoint-MapPin-Tracked")
+        self.assertEqual(self.lua.eval("mod.WaypointPoint()")[:3], (1436, 0.2, 0.4))
+        self.assertEqual(self.lua.eval("sets"), 0)
+        self.lua.execute("endFight()")
+        self.assertEqual(tuple(self.lua.eval("wp").values()), (1436, 0.2, 0.4))
+        self.assertIsNone(self.lua.eval("mod.char.pin"))
+
+    def test_unfollowed_openmap_pin_leaves_the_game_waypoint_alone(self):
+        self.combat_click("mod.db.pinsFollowNew = false")
+        self.assertTrue(self.lua.eval("#mod.db.pins.list == 1 and edited.map == 1436"))
+        self.assertTrue(self.lua.eval("events.PLAYER_REGEN_ENABLED == nil and sets == 0 and wp[1] == 1429"))
+
+    def test_last_choice_wins_across_pin_kinds(self):
+        self.lua.execute("""
+            fight = true
+            assert(mod.OwnViewWaypoint())
+            mod.TrackPoint(1429, 0.3, 0.6)
+            assert(sets == 0)
+            endFight()
+        """)
+        self.assertEqual(self.lua.eval("sets"), 1)
+        self.assertEqual(tuple(self.lua.eval("wp").values()), (1429, 0.3, 0.6))
+
+    def test_ctrl_click_removes_a_pending_pin_without_bringing_it_back(self):
+        self.lua.execute("fight = true assert(mod.OwnViewWaypoint()) ctrl = true PinClick()")
+        self.assertIsNone(self.lua.eval("shown"))
+        self.assertEqual(self.lua.eval("wp[1]"), 1429)
+        self.lua.execute("endFight()")
+        self.assertIsNone(self.lua.eval("wp"))
+        self.assertEqual(self.lua.eval("sets"), 0)
+
+    def test_stop_following_the_preview_before_combat_ends(self):
+        self.lua.execute("fight = true assert(mod.OwnViewWaypoint()) PinClick()")
+        self.assertEqual(self.lua.eval("shown.atlas"), "Waypoint-MapPin-Untracked")
+        self.lua.execute("endFight()")
+        self.assertEqual(self.lua.eval("wp[1]"), 1436)
+        self.assertFalse(self.lua.eval("tracked"))
+
+    def test_another_addons_newer_waypoint_survives_a_pending_set_clear_or_toggle(self):
+        self.lua.execute("""
+            for _, action in ipairs({ "set", "clear", "toggle", "cancel" }) do
+                fight, ctrl, tracked, wp = true, action == "clear", true, { 1429, 0.1, 0.2 }
+                if action == "set" or action == "cancel" then assert(mod.OwnViewWaypoint()) else PinClick() end
+                wp = { 1429, 0.7, 0.8 }
+                mod.ZoneWaypoint()
+                RefreshWaypoint()
+                if action == "cancel" then ctrl = true PinClick() end
+                endFight()
+                assert(wp and wp[2] == 0.7 and tracked and sets == 0, action)
+                assert(shown and pinX == 0.7 and pinY == 0.8, action)
+            end
+        """)
+
+    def test_rejected_waypoint_does_not_start_tracking_the_old_one(self):
+        self.lua.execute("""
+            fight, tracked = true, false
+            function C_Map.SetUserWaypoint() writing() return false end
+            assert(mod.OwnViewWaypoint())
+            endFight()
+            assert(not mod.OwnViewWaypoint())
+            assert(not tracked and pinX == wp[2] and pinY == wp[3])
+        """)
+
+    def test_deferred_continent_waypoint_ignores_the_cursor_at_combat_end(self):
+        self.lua.execute("""
+            fight = true
+            function S.ChainAt(u) return u > 0.5 and { 947, 1415 } or { 947, 1415, 1429 } end
+            assert(mod.OwnViewWaypoint())
+            function mod.CursorWorld() return 0.15, 0.73 end
+            local set = C_Map.SetUserWaypoint
+            function C_Map.SetUserWaypoint(p)
+                local ok = set(p)
+                mod.ZoneWaypoint()  -- USER_WAYPOINT_UPDATED fires inside SetUserWaypoint
+                return ok
+            end
+            endFight()
+            assert(sets == 1 and wp[1] == 1415 and math.abs(wp[2] - 0.2) < 1e-8 and wp[3] == 0.4)
+        """)
 
     # the controller view up (#477): OpenMap's writes held till the map closes, a newer choice dropping a held one
     def pad_view(self):
@@ -337,6 +458,19 @@ class NavTests(unittest.TestCase):
         self.lua.execute("mapOpen = false onHide()")
         self.assertEqual((self.lua.eval("sets"), self.lua.eval("wp[1]")), (1, 1436))
         self.assertTrue(self.lua.eval("tracked"))
+
+    def test_controller_map_first_opened_before_combat_ends(self):
+        self.pad_view()
+        self.lua.execute("""
+            mapOpen, fight = false, true
+            mod.TrackPoint(1436, 0.3, 0.4)
+            mapOpen = true
+            endFight()
+            assert(sets == 0)
+            mapOpen = false
+            onHide()
+            assert(sets == 1 and wp[1] == 1436)
+        """)
 
     def test_pad_view_put_back_and_taken_off_held(self):
         self.pad_view()
@@ -369,7 +503,7 @@ class NavTests(unittest.TestCase):
     def test_marker_click_in_a_fight_waits(self):
         self.lua.execute("fight = true PinClick()")
         self.assertTrue(self.lua.eval("tracked"))
-        self.lua.execute("fight = false after.waypointFollow()")
+        self.lua.execute("endFight()")
         self.assertFalse(self.lua.eval("tracked"))
 
     def test_marker_ctrl_or_alt_click_takes_it_off(self):

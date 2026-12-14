@@ -178,45 +178,48 @@ local WAYPOINT = { atlas = "Waypoint-MapPin-Tracked", texture = "Interface\\Mini
 local WAYPOINT_IDLE = { atlas = "Waypoint-MapPin-Untracked", texture = "Interface\\Minimap\\Ping\\ping5", size = 24 }
 local NEAR = 5e-4               -- (two points this close on a map are one: Pins.lua's)
 
+-- In a fight (#295), show the new waypoint on our map and wait to write it until the fight ends.
 -- With the controller view up (PadView.lua), OpenMap's own changes to the game's waypoint wait until the map
 -- closes. SetUserWaypoint and ClearUserWaypoint send USER_WAYPOINT_UPDATED inside the call (SynchronousEvent
 -- in MapDocumentation): with Blizzard's map open under the view, its waypoint pin is made again in the map's
 -- own pin pools as OpenMap's code. Closed, the map's providers no longer listen. Meanwhile the waypoint shown
 -- is the one OpenMap asked for
-local held                      -- the write waiting: { mapID, x, y, followed }, or false: taken off
+local held, heldFrom            -- { mapID, x, y, follow (nil: leave tracking alone) }, or false: taken off
+local WriteWaypoint
 local heldHooked = false
 local function Holding()
 	local m = _G.WorldMapFrame
 	return mod.PadViewOn and mod.PadViewOn() and m and m:IsShown() or false
 end
--- (the map closed in a fight: the write as the fight ends, as OpenMap's other waypoint calls, #295; shown as
--- held till then. A waypoint chosen meanwhile drops the held one: held = nil where it's set)
 local function PutHeld()
 	if held == nil then return end
-	ns.OutOfCombat("heldWaypoint", function()
-		if Holding() then return end   -- (the map open again by then: as it next closes)
+	ns.OutOfCombat("waypoint", function()
+		if held == nil then return end
+		if Holding() then   -- the controller map may have opened during the fight
+			if not heldHooked then
+				heldHooked = true
+				_G.WorldMapFrame:HookScript("OnHide", PutHeld)
+			end
+			return
+		end
 		local h = held
 		held = nil
-		if h == false then
-			if C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
-		elseif h then
-			if pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(h[1], h[2], h[3])) and h[4]
-				and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
-				pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
-			end
-		end
+		-- Another addon may have changed the game's waypoint while ours was only a preview.
+		if not mod.SameWaypoint(heldFrom, mod.GameWaypointNow()) then RefreshWaypoint()
+		elseif h == false then WriteWaypoint()
+		elseif not WriteWaypoint(h[1], h[2], h[3], h[4]) then RefreshWaypoint() end
 	end)
 end
 local function Hold(h)
-	held = h
-	if not heldHooked then
-		heldHooked = true
-		_G.WorldMapFrame:HookScript("OnHide", PutHeld)   -- (after the map's own OnHide: its providers gone)
-	end
+	-- Cancelling a preview must not target a newer waypoint hidden underneath it.
+	if h == false and held ~= nil then held = false return end
+	held = nil   -- read the game's waypoint underneath the previous preview
+	heldFrom, held = mod.GameWaypointNow(), h
+	PutHeld()
 end
 -- for PadView.lua: the left stick's waypoint put where the view's cursor is, as the map closes; and none
 -- waiting (the stick took the game's off)
-function mod.HoldGameWaypoint(mapID, x, y) Hold({ mapID, x, y, false }) end
+function mod.HoldGameWaypoint(mapID, x, y) Hold({ mapID, x, y }) end
 function mod.DropHeldWaypoint() held = nil end
 
 -- The waypoint being followed: Blizzard's user waypoint where the client takes it (its pin, its
@@ -244,12 +247,7 @@ local function ClearTomTom()
 end
 
 local function ClearPin()
-	if Holding() then       -- (the controller view: as the map closes, above)
-		if C_Map.HasUserWaypoint and C_Map.HasUserWaypoint() then Hold(false) else held = nil end
-	else
-		held = nil
-		if C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
-	end
+	WriteWaypoint()
 	mod.char.pin = nil
 	ClearTomTom()
 	RefreshWaypoint()
@@ -257,6 +255,7 @@ end
 
 -- the game's waypoint followed (its arrow): true, false, or nil (no way to tell)
 local function Followed()
+	if held and held[4] ~= nil then return held[4] end
 	if not (C_SuperTrack and C_SuperTrack.IsSuperTrackingUserWaypoint) then return end
 	local ok, on = pcall(C_SuperTrack.IsSuperTrackingUserWaypoint)
 	if ok and type(on) == "boolean" then return on end
@@ -267,6 +266,7 @@ end
 -- game's: a click takes it off); a chat-link click (Shift) puts Blizzard's link to it in chat
 local function PinClick()
 	if IsModifiedClick and IsModifiedClick("CHATLINK") then
+		if held then return end   -- (the game's link still points to the old waypoint)
 		local ok, link = pcall(C_Map.GetUserWaypointHyperlink or nop)
 		if ok and link then
 			local insert = (ChatFrameUtil and ChatFrameUtil.InsertLink) or ChatEdit_InsertLink
@@ -277,9 +277,15 @@ local function PinClick()
 	local mapID, _, _, own = mod.WaypointPoint()
 	local followed = Followed()
 	if IsControlKeyDown() or IsAltKeyDown() or not mapID or own or followed == nil then ClearPin() return end
+	if held then
+		held[4] = not followed
+		RefreshWaypoint()
+		return
+	end
 	-- (not in a fight: the tracker's redraw from OpenMap's code fails then, #295)
-	ns.OutOfCombat("waypointFollow", function()
-		pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, not followed)
+	local before = mod.GameWaypointNow()
+	ns.OutOfCombat("waypoint", function()
+		if mod.SameWaypoint(before, mod.GameWaypointNow()) then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, not followed) end
 		RefreshWaypoint()
 	end)
 end
@@ -323,35 +329,35 @@ function mod.ZoneWaypoint()
 	if C_Map.CanSetUserWaypointOnMap and not C_Map.CanSetUserWaypointOnMap(zone) then return end
 	local zx, zy = mod.FromWorld(zone, u, v)
 	if not (zx and zy and zx >= 0 and zx <= 1 and zy >= 0 and zy <= 1 and UiMapPoint) then return end
-	zoning = true
-	local ok = pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(zone, zx, zy))
-	if ok and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
-	zoning = false
+	WriteWaypoint(zone, zx, zy, true)
 end
 
--- the game's waypoint set (or, with no point, taken off) from OpenMap's code, out of a fight only (#295): with the
--- controller view up, held till the map closes (above). A newer choice than any held one: that's dropped
-local function WriteWaypoint(mapID, x, y, follow)
-	if InCombatLockdown() then return end
-	if Holding() then
+-- No map: clear. No x: change tracking only. A nil follow leaves tracking alone.
+function WriteWaypoint(mapID, x, y, follow)
+	if InCombatLockdown() or Holding() then
 		if mapID and not x then                   -- (only followed: the point as it is)
 			mapID, x, y = BlizzardPin()
 			if not mapID then return end
 		end
-		held = nil
-		if mapID then Hold({ mapID, x, y, follow and true or false })
-		elseif C_Map.HasUserWaypoint and C_Map.HasUserWaypoint() then Hold(false) end
-		return
+		if mapID then Hold({ mapID, x, y, follow })
+		elseif C_Map.HasUserWaypoint and C_Map.HasUserWaypoint() then Hold(false)
+		else held = nil end
+		return true
 	end
 	held = nil
-	zoning = true
 	if not mapID then
 		if C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
-	elseif x then
-		pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(mapID, x, y))
+		return
 	end
-	if mapID and follow and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
-	zoning = false
+	if x then
+		local point = UiMapPoint.CreateFromCoordinates(mapID, x, y)
+		zoning = true   -- the synchronous update must not move this point to the cursor
+		local ok, wasSet = pcall(C_Map.SetUserWaypoint, point)
+		zoning = false
+		if not ok or not wasSet then return false end
+	end
+	if follow ~= nil and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, follow) end
+	return true
 end
 
 -- the zone under the cursor and the point on it, where the game takes a waypoint there; or nil
@@ -375,10 +381,9 @@ end
 function mod.OwnViewWaypoint()
 	local zone, zx, zy = CursorZonePoint()
 	if not zone then return false end
-	-- (the waypoint itself as the fight ends: set from OpenMap's code in it, the tracker's redraw failed, #295)
-	held = nil                                      -- (a newer one than any held: above)
-	ns.OutOfCombat("waypoint", function() WriteWaypoint(zone, zx, zy, true) end)
-	return true
+	local accepted = WriteWaypoint(zone, zx, zy, true)
+	if held then RefreshWaypoint() end   -- (no USER_WAYPOINT_UPDATED until it's written)
+	return accepted
 end
 
 -- the game's waypoint now, to put back later: { mapID, x, y }, or false (none)
@@ -411,7 +416,7 @@ function mod.GameWaypointClicked(before, game)
 	if not changed and (not host or not C_Map.CanSetUserWaypointOnMap or C_Map.CanSetUserWaypointOnMap(host)) then return false end
 	if not game then
 		if changed and mod.db.pinsFollowNew == false then
-			if before then WriteWaypoint(before[1], before[2], before[3], false) else WriteWaypoint() end
+			if before then WriteWaypoint(before[1], before[2], before[3]) else WriteWaypoint() end
 		end
 		return true
 	end
@@ -495,7 +500,7 @@ function RefreshWaypoint()
 	S.ClearPinSet(wpSet)
 	if mod.RefreshPins then mod.RefreshPins() end
 	local mapID, x, y, own = mod.WaypointPoint()
-	HideBlizzardPin()
+	if not (mod.OwnViewOn and mod.OwnViewOn()) then HideBlizzardPin() end   -- (the combat view covers Blizzard's canvas)
 	if not mapID or not S.Rect(mapID) then return end
 	if mod.PinAt and mod.PinAt(mapID, x, y) then return end   -- (the pin shows it, as tracked)
 	if not own and ShortestPathWaypoint(mapID, x, y) then spfHidden = true return end
@@ -510,7 +515,7 @@ function RefreshWaypoint()
 		GameTooltip:AddLine(Gold(idle and L["Click: follow it"] or L["Click: stop following it"]), 0.6, 0.6, 0.6)
 		if not own then
 			GameTooltip:AddLine(Gold(L["Ctrl-click or Alt-click: remove it"]), 0.6, 0.6, 0.6)
-			GameTooltip:AddLine(Gold(L["Shift-click: share in chat"]), 0.6, 0.6, 0.6)
+			if not held then GameTooltip:AddLine(Gold(L["Shift-click: share in chat"]), 0.6, 0.6, 0.6) end
 		end
 		GameTooltip:Show()
 	end)
@@ -525,15 +530,9 @@ function mod.TrackPoint(mapID, x, y, title)
 	local info = C_Map.GetMapInfo(mapID)
 	local blizzard = false
 	held = nil                                      -- (a newer one than any held: above)
-	if C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates and not InCombatLockdown()   -- (#295)
+	if C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates
 		and (not C_Map.CanSetUserWaypointOnMap or C_Map.CanSetUserWaypointOnMap(mapID)) then
-		if Holding() then       -- (the controller view: as the map closes, above)
-			Hold({ mapID, x, y, true })
-			blizzard = true
-		else
-			blizzard = pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(mapID, x, y)) and BlizzardPin() ~= nil
-			if blizzard and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
-		end
+		blizzard = WriteWaypoint(mapID, x, y, true) and BlizzardPin() ~= nil
 	end
 	mod.char.pin = not blizzard and { mapID, x, y } or nil
 	local tomtom = _G.TomTom
