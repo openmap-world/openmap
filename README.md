@@ -22,7 +22,7 @@ OpenMap is free and always will be. If you'd like to support it, you can buy me 
 - **Boats, zeppelins and airships**, WoW Forever's own too: click one to jump to the other end (the airships to Zephras Isle open its map), and see their routes. Dungeons, boats and zeppelins each have their own switch.
 - **Underground.** Zoom into a cave, mine, crypt or a dungeon's entrance area and its map appears:
   Blizzard's where it drew one, else the game's own minimap of it.
-- **Flight paths.** Learned ones in colour, the rest greyed out. Click two flight masters to see the route you'd fly and roughly how long it takes.
+- **Flight paths.** Learned ones in colour, the rest greyed out. Click two flight masters to see the route you'd fly and roughly how long it takes. Optionally, the map opens at a flight master instead of the flight map: click a flight master to fly there, with its cost, stops and time.
 - **Getting around.** Search for a zone, city, dungeon or flight master; a "Find me" button (or middle-click the map); choose how the map reopens; party and raid members are shown across the whole map. Or take your own arrow off the map and find your way old-school.
 - **Map pins and drawing.** Ctrl-click for as many pins as you like, each with a note and a colour, followed with Blizzard's waypoint (and TomTom's); share them with your group, guild or a friend. Draw on the map with a pen, lines, arrows, circles and raid marks, on its own or on a pin.
 - **Vendors, spirit healers and rares** (needs Questie): repair, innkeepers, trainers, bankers, auctioneers, stable masters, spirit healers and rare mobs. Questie's quest icons can be switched on or off from OpenMap's menu too. (Still working on performance here.)

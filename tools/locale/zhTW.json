@@ -645,5 +645,15 @@
  "Highlight quest in log on click": "點擊時在任務日誌中醒目標示任務",
  "A click on a quest's icon on the map also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's selected in the quest log. For addons that track only your zone's quests (Quest Pin). Turn it off if your tracked quests stop updating in fights.": "在地圖上點擊任務圖示時，如果該任務尚未被追蹤，也會像遊戲內建的任務圖示一樣追蹤它，使其在任務日誌中被選取。適用於只追蹤目前區域任務的插件（Quest Pin）。如果追蹤的任務在戰鬥中停止更新，請關閉此項。",
  "Widen the window for the quest log": "為任務日誌加寬視窗",
- "While the quest log is open, the windowed map grows by its width, so the map keeps its size. Off: the window keeps the size you set, and the map makes room for the log.": "任務日誌開啟時，視窗地圖加寬日誌的寬度，地圖保持原大小。關閉：視窗保持你設定的大小，地圖為任務日誌讓出空間。"
+ "While the quest log is open, the windowed map grows by its width, so the map keeps its size. Off: the window keeps the size you set, and the map makes room for the log.": "任務日誌開啟時，視窗地圖加寬日誌的寬度，地圖保持原大小。關閉：視窗保持你設定的大小，地圖為任務日誌讓出空間。",
+ "Ask before flying": "飛行前確認",
+ "Ask before flying to a flight master clicked on the map. Shift-click flies without asking.": "飛往在地圖上點擊的飛行管理員之前先確認。Shift-點擊則直接飛行。",
+ "Standard flight map": "標準飛行地圖",
+ "Fly to %s?": "飛往%s？",
+ "You are here": "你在這裡",
+ "Click: fly there": "點擊：飛往該處",
+ "Shift-click: fly without asking": "Shift-點擊：直接飛行，不確認",
+ "No flight there from this flight master": "從這個飛行管理員無法飛往該處",
+ "Use as flight master map": "用作飛行地圖",
+ "Talking to a flight master opens this map instead of the flight map, with the flight masters on it even when Flight masters is off: click one to fly there. Point at one for its cost, stops, time and route. The map's \"Standard flight map\" button brings back the game's own for that visit.": "與飛行管理員交談時開啟這張地圖，而不是飛行地圖；即使關閉了「飛行管理員」，地圖上也會顯示飛行管理員：點擊一個即可飛往該處。將滑鼠指向一個可查看費用、停靠站、時間和飛行路線。地圖上的「標準飛行地圖」按鈕可在這次交談中換回遊戲本身的飛行地圖。"
 }

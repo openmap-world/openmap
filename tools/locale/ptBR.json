@@ -645,5 +645,15 @@
  "Highlight quest in log on click": "Destacar a missão no registro ao clicar",
  "A click on a quest's icon on the map also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's selected in the quest log. For addons that track only your zone's quests (Quest Pin). Turn it off if your tracked quests stop updating in fights.": "Um clique no ícone de uma missão no mapa também monitora a missão se ela ainda não estiver monitorada, como fazem os ícones de missão do próprio jogo; assim ela fica selecionada no Registro de Missões. Para addons que monitoram só as missões da sua zona (Quest Pin). Desative se as suas missões monitoradas pararem de atualizar em combate.",
  "Widen the window for the quest log": "Alargar a janela para o registro de missões",
- "While the quest log is open, the windowed map grows by its width, so the map keeps its size. Off: the window keeps the size you set, and the map makes room for the log.": "Enquanto o registro de missões está aberto, o mapa em janela se alarga na largura dele, e o mapa mantém o tamanho. Desativado: a janela mantém o tamanho que você definiu, e o mapa abre espaço para o registro."
+ "While the quest log is open, the windowed map grows by its width, so the map keeps its size. Off: the window keeps the size you set, and the map makes room for the log.": "Enquanto o registro de missões está aberto, o mapa em janela se alarga na largura dele, e o mapa mantém o tamanho. Desativado: a janela mantém o tamanho que você definiu, e o mapa abre espaço para o registro.",
+ "Ask before flying": "Perguntar antes de voar",
+ "Ask before flying to a flight master clicked on the map. Shift-click flies without asking.": "Pergunta antes de voar para um mestre de voo clicado no mapa. Shift-clique voa sem perguntar.",
+ "Standard flight map": "Mapa de voo padrão",
+ "Fly to %s?": "Voar para %s?",
+ "You are here": "Você está aqui",
+ "Click: fly there": "Clique: voar até lá",
+ "Shift-click: fly without asking": "Shift-clique: voar sem perguntar",
+ "No flight there from this flight master": "Não há voo para lá a partir deste mestre de voo",
+ "Use as flight master map": "Usar como mapa de voo",
+ "Talking to a flight master opens this map instead of the flight map, with the flight masters on it even when Flight masters is off: click one to fly there. Point at one for its cost, stops, time and route. The map's \"Standard flight map\" button brings back the game's own for that visit.": "Falar com um mestre de voo abre este mapa em vez do mapa de voo, com os mestres de voo nele mesmo com \"Mestres de voo\" desligado: clique num deles para voar até lá. Passe o cursor sobre um para ver custo, escalas, tempo e rota. O botão \"Mapa de voo padrão\" do mapa traz de volta o do jogo nessa visita."
 }

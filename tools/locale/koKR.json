@@ -645,5 +645,15 @@
  "Highlight quest in log on click": "클릭 시 퀘스트 목록에서 퀘스트 강조",
  "A click on a quest's icon on the map also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's selected in the quest log. For addons that track only your zone's quests (Quest Pin). Turn it off if your tracked quests stop updating in fights.": "지도에서 퀘스트 아이콘을 클릭하면, 추적 중이 아닌 퀘스트도 게임 자체의 퀘스트 아이콘처럼 추적하여 퀘스트 목록에서 선택됩니다. 현재 지역의 퀘스트만 추적하는 애드온(Quest Pin)을 위한 설정입니다. 전투 중에 추적 중인 퀘스트가 갱신되지 않으면 끄십시오.",
  "Widen the window for the quest log": "퀘스트 목록만큼 창 넓히기",
- "While the quest log is open, the windowed map grows by its width, so the map keeps its size. Off: the window keeps the size you set, and the map makes room for the log.": "퀘스트 목록이 열려 있는 동안 창 모드 지도가 그 너비만큼 넓어져 지도 크기가 그대로 유지됩니다. 끄면 창은 설정한 크기를 유지하고 지도가 퀘스트 목록에 자리를 내줍니다."
+ "While the quest log is open, the windowed map grows by its width, so the map keeps its size. Off: the window keeps the size you set, and the map makes room for the log.": "퀘스트 목록이 열려 있는 동안 창 모드 지도가 그 너비만큼 넓어져 지도 크기가 그대로 유지됩니다. 끄면 창은 설정한 크기를 유지하고 지도가 퀘스트 목록에 자리를 내줍니다.",
+ "Ask before flying": "비행 전에 확인",
+ "Ask before flying to a flight master clicked on the map. Shift-click flies without asking.": "지도에서 클릭한 비행 조련사로 날아가기 전에 확인합니다. Shift-클릭하면 확인 없이 날아갑니다.",
+ "Standard flight map": "기본 비행 지도",
+ "Fly to %s?": "%s 지점으로 비행하시겠습니까?",
+ "You are here": "현재 위치",
+ "Click: fly there": "클릭: 그곳으로 비행",
+ "Shift-click: fly without asking": "Shift-클릭: 확인 없이 비행",
+ "No flight there from this flight master": "이 비행 조련사에서는 그곳으로 가는 비행편이 없음",
+ "Use as flight master map": "비행 지도로 사용",
+ "Talking to a flight master opens this map instead of the flight map, with the flight masters on it even when Flight masters is off: click one to fly there. Point at one for its cost, stops, time and route. The map's \"Standard flight map\" button brings back the game's own for that visit.": "비행 조련사와 대화하면 비행 지도 대신 이 지도가 열리며, \"비행 조련사\" 표시가 꺼져 있어도 비행 조련사가 표시됩니다. 비행 조련사를 클릭하면 그곳으로 날아갑니다. 마우스를 올리면 비용, 경유, 시간, 경로가 표시됩니다. 지도의 \"기본 비행 지도\" 버튼을 누르면 이번 방문 동안 게임의 비행 지도로 돌아갑니다."
 }

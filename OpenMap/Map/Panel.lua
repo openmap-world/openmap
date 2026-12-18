@@ -397,6 +397,7 @@ local function Rows()
 	fromOptions(L["Lock the map window"], "lockWindow", Icon("INV_Misc_Map_01"))
 	fromOptions(L["Widen the window for the quest log"], "widenForLog", Icon("INV_Misc_Book_08"))
 	fromOptions(L["Find a place on the title bar"], "titleSearch", Icon("INV_Misc_Spyglass_02"))
+	rows[#rows + 1] = optRow(L["Use as flight master map"], "flightMasterMap", { texture = "Interface\\TaxiFrame\\UI-Taxi-Icon-Green" })
 	-- (here too, not only in Options: a player thought it gone)
 	fromOptions(L["OpenMap's map with the Gamepad UI (test)"], "padView", Icon("INV_Misc_Map_01"))
 	rows[#rows + 1] = { L["Up close"] }
