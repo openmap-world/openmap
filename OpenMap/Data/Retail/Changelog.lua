@@ -4,6 +4,9 @@
 local _, ns = ...
 
 ns.MapChangelog = {
+	{ version = "Unreleased", date = "", heads = { [1] = "Improved", }, items = {
+		"|cff6e2c0aQuest details restore the controller map|r. Closing quest details brings back the previous position and zoom. Making a quest active with the mouse can also move the map when the separate mouse option is on.",
+	} },
 	{ version = "v0.8.19.2", date = "2026-12-16", heads = { [1] = "Fixed", }, items = {
 		"|cff6e2c0aAnother addon's icon could vanish from the minimap|r after the map was open in a fight (#773, found by Logonz of Questie): OpenMap could take an icon the addon had just put to use on the minimap, and leave it hidden.",
 	} },
@@ -35,26 +38,5 @@ ns.MapChangelog = {
 		"|cff6e2c0aNo more \"Scale must be > 0\" errors opening the quest log|r: since v0.8.16, opening the quest log with the map window sized could give that error dozens of times, with OpenMap named for it (#647). OpenMap laid the map out again from inside the game's own widening of the window, when the map had no width yet; it does that a frame later now.",
 		"|cff6e2c0aThe map window can be dragged again with BlizzMove installed|r: since v0.8.16, OpenMap left moving the window to BlizzMove whenever BlizzMove was on, and made no drag of its own. Where BlizzMove doesn't move the map window (its window turned off in BlizzMove's options, or not in its list for your client), the window couldn't be dragged at all. OpenMap now stands aside only when BlizzMove has the map window.",
 		"|cff6e2c0aA quest's details stay open|r: since v0.8.16, clicking a quest in the objective tracker or the quest log could open its details for a moment, then the map went back to where it was and the quest list (#600). The window widening for the quest log a frame later put the view from before back, and the map underneath followed it off the quest's map, which closes the details. The quest's map now stays up whole.",
-	} },
-	{ version = "v0.8.16", date = "2026-12-03", heads = { [1] = "New", [5] = "Improved", [9] = "Fixed", }, items = {
-		"|cff6e2c0aFollow mode|r: right-click Find me (or type /openmap follow) and the map keeps you in the middle as you move, and opens on you at the zoom you last followed at. A drag, a click that zooms or a glide somewhere else stops it; Find me starts it again. It's off until you turn it on, stays out of the way inside instances, and in a fight only moves OpenMap's own view. By Lvcidx0.",
-		"|cff6e2c0aThe map opens on the cave you're in|r: open the map inside a cave and it opens with that cave's map up, centred on you, instead of the whole zone with the cave a speck. By JanitorHead.",
-		"|cff6e2c0a\"Use the game's own map pin\"|r (Options, and the menu's More): Ctrl-click and Blizzard's map pin button set the game's own pin, as without addons. Your OpenMap pins stay, and the menu's Drop a pin still adds them (#505).",
-		"|cff6e2c0aFor other addons|r (API version 6, docs/api.md): OpenMapAPI.HoldWindow(owner, on) lets an addon dock the world map in a frame of its own. By grimmel95. OpenMapAPI.Showing() says which of OpenMap's maps is on screen, and OpenMap_Showing fires when that changes (#57). By NuCl34R.",
-		"|cff6e2c0aNo \"script ran too long\" opening the map with Questie|r: when placing other addons' icons runs long, the ones OpenMap adds beyond the map's edge and off the view are placed over the next frames instead of all in the one that opens the map (#433, #162). By viceaperez.",
-		"|cff6e2c0aThe map fades in as it opens|r: its art and icons come in together once the files are in, instead of piece by piece. Once per opening: going back from a dungeon map or the game's own map is instant. By wealdly.",
-		"|cff6e2c0aGerman|r: the last two texts are translated again since their English changed. By byi77.",
-		"|cff6e2c0aController view|r: picking a quest in the quest log beside the map takes the view to it, your corpse's tombstone shows while you run back, and a Questie icon's tooltip no longer stays on screen. By kr0ozin. Waypoint changes in the controller view wait until the map closes and a fight ends, and icons made with the map open in a fight no longer bring \"Interface action failed\" (#474). By auslander404.",
-		"|cff6e2c0aThe quest log beside a resized map|r: on a window you've resized, opening the quest log widens the window by the log's width instead of covering part of the map, and dragging the size keeps the map's own width (#327). By Vettiun.",
-		"|cff6e2c0aThe quest log button and favourites along the map's bottom edge|r: on the windowed map the quest log button sits beside the coordinates, leaving the bottom-right corner clear to drag the window's size, and favourites in the button row and on a bottom tab rail stop short of the button and the coordinates. By puschie286.",
-		"|cff6e2c0aReopening the map further out|r: opened at a wider zoom than it closed at, the map no longer shows the last view's close-up minimap for a moment. By puschie286.",
-		"|cff6e2c0aThe zoom on a quick reopen|r: closing and opening the map again straight away keeps the zoom you had, and the art loading again on the same map keeps its view too. By tfewfew.",
-		"|cff6e2c0aMap pins work both ways again|r: \"Ctrl-click drops a pin\" and Blizzard's map pin button drop an OpenMap pin where you click. With it off, Ctrl-click sets the game's own pin, which now lands where you clicked instead of on the edge of the zone the map had loaded. Removing works the same for both: Ctrl-click or Alt-click, and a Ctrl-click on a pin no longer drops another pin on top of it (#524, #520).",
-		"|cff6e2c0aPin codes come through whole, and pins you have aren't added twice|r: a code of map pins was cut at the first space in a note. A shared or imported pin at the same place as one you have is left out, and you're told how many were already on your map (#522).",
-		"|cff6e2c0aOther addons' icons after a fight|r: one whose place on the map was let go during the fight is now kept hidden as the map closes, as the addon's own library keeps it (#448).",
-		"|cff6e2c0aThe zone highlight|r: with \"Zone highlight on hover\" on, zoomed in on the world, the whole continent no longer flashes as the mouse moves (#507); it works with \"Load the zone in view\" off too, whichever map is underneath (#412); and with the option off, Blizzard's glow no longer shows up close on cities and zones (#475, #501).",
-		"|cff6e2c0aBlizzMove places the map window|r: with BlizzMove on, OpenMap leaves the window's place and scale to it, as it does for Move Any (#452).",
-		"|cff6e2c0aSearch finds the Deeprun Tram|r, at its way in from Stormwind, from the game's own tables (#131).",
-		"|cff6e2c0aThe quill's inks and widths on a dungeon's map|r: pick them on the dungeon pen's bar, shared with the world map's quill (#333).",
 	} },
 }

@@ -1,4 +1,5 @@
 {
+ "Jump when making a quest active with the mouse": "用滑鼠啟用任務時跳轉至任務位置",
  "@toc-notes": "一張無縫的世界地圖：所有區域拼接成一體，從一個區域縮小就能看到下一個。Blizzard 的地圖、任務日誌與 Questie 照常運作。/openmap",
  "%d %s %s": "%3$s年%2$s%1$d日",
  "%d bosses": "%d 個首領",

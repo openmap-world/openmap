@@ -1,4 +1,5 @@
 {
+ "Jump when making a quest active with the mouse": "用鼠标激活任务时跳转至任务位置",
  "@toc-notes": "一张无缝世界地图：所有区域拼接在一起，从一个区域缩小，再放大到下一个区域。暴雪的地图、任务日志和Questie照常可用。/openmap",
  "%d %s %s": "%3$s年%2$s%1$d日",
  "%d bosses": "%d个首领",
