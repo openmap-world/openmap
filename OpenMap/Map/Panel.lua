@@ -263,6 +263,8 @@ local function Rows()
 		rows[#rows + 1] = optRow(L["Highlight quest in log on click"], "trackOnClick",
 			{ atlas = "UI-QuestPoi-QuestNumber", texture = "Interface\\GossipFrame\\ActiveQuestIcon",   -- (a quest's icon as the map has it)
 				over = { atlas = "Quest-In-Progress-Icon-yellow", texture = "Interface\\GossipFrame\\IncompleteQuestIcon" } })
+		rows[#rows + 1] = optRow(L["Scroll to quest in log on click"], "scrollQuestOnClick",
+			{ atlas = "UI-QuestPoi-QuestNumber", texture = "Interface\\GossipFrame\\ActiveQuestIcon" })
 	end
 	-- Questie's quest icons: its own "Enable Map Icons" setting, switched as its options do
 	if questie then

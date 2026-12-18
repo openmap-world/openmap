@@ -642,6 +642,7 @@
  "The search box on the map's title bar. Off: it comes up only while you use its key (Key Bindings > OpenMap: Find a place).": "Le champ de recherche dans la barre de titre de la carte. Désactivé : il n'apparaît que lorsque vous utilisez son raccourci (Raccourcis > OpenMap: Trouver un lieu).",
  "Modern trainer icons": "Icônes modernes des maîtres",
  "Trainers on the map with each profession's own icon, your class's icon and a beast for pet trainers. Off: the game's classic trainer icons.": "Les maîtres sur la carte avec l'icône propre à chaque métier, l'icône de votre classe et une bête pour les maîtres des familiers. Désactivé : les icônes classiques de maître du jeu.",
+ "Scroll to quest in log on click": "Défiler jusqu’à la quête dans le journal au clic",
  "Highlight quest in log on click": "Mettre la quête en évidence dans le journal au clic",
  "A click on a quest's icon on the map also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's selected in the quest log. For addons that track only your zone's quests (Quest Pin). Turn it off if your tracked quests stop updating in fights.": "Un clic sur l'icône d'une quête sur la carte suit aussi la quête si elle ne l'est pas encore, comme le font les icônes de quête du jeu ; elle est ainsi sélectionnée dans le journal des quêtes. Pour les addons qui ne suivent que les quêtes de votre zone (Quest Pin). Désactivez-le si vos quêtes suivies ne se mettent plus à jour en combat.",
  "Widen the window for the quest log": "Élargir la fenêtre pour le journal de quêtes",

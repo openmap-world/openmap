@@ -1,5 +1,13 @@
 # OpenMap changelog
 
+## Unreleased
+
+### Improved
+
+- **Scroll to quest in log on click**: clicking a quest icon that makes the quest active brings its title into
+  view in the open quest log, expanding its section if needed. Titles already in view stay in place.
+  This is on by default and can be turned off in the map menu or Options.
+
 ## v0.8.19.2 (2026-12-16)
 
 ### Fixed

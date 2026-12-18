@@ -642,6 +642,7 @@
  "The search box on the map's title bar. Off: it comes up only while you use its key (Key Bindings > OpenMap: Find a place).": "Das Suchfeld in der Titelleiste der Karte. Aus: Es erscheint nur, während Ihr seine Taste benutzt (Tastaturbelegung > OpenMap: Ort suchen).",
  "Modern trainer icons": "Moderne Lehrersymbole",
  "Trainers on the map with each profession's own icon, your class's icon and a beast for pet trainers. Off: the game's classic trainer icons.": "Lehrer auf der Karte mit dem eigenen Symbol jedes Berufs, dem Symbol Eurer Klasse und einem Tier für Tierausbilder. Aus: die klassischen Lehrersymbole des Spiels.",
+ "Scroll to quest in log on click": "Bei Klick zum Questlogeintrag scrollen",
  "Highlight quest in log on click": "Quest bei Klick im Questlog hervorheben",
  "A click on a quest's icon on the map also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's selected in the quest log. For addons that track only your zone's quests (Quest Pin). Turn it off if your tracked quests stop updating in fights.": "Ein Klick auf das Symbol einer Quest auf der Karte verfolgt die Quest auch, wenn sie noch nicht verfolgt wird, wie bei den eigenen Questsymbolen des Spiels; so wird sie im Questlog ausgewählt. Für Addons, die nur die Quests Eurer Zone verfolgen (Quest Pin). Schaltet es aus, wenn Eure verfolgten Quests im Kampf nicht mehr aktualisiert werden.",
  "Widen the window for the quest log": "Fenster für das Questlog verbreitern",

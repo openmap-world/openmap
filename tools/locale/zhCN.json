@@ -642,6 +642,7 @@
  "The search box on the map's title bar. Off: it comes up only while you use its key (Key Bindings > OpenMap: Find a place).": "地图标题栏中的搜索框。关闭后，只在你使用其按键时出现（按键设置 > OpenMap: 查找地点）。",
  "Modern trainer icons": "新式训练师图标",
  "Trainers on the map with each profession's own icon, your class's icon and a beast for pet trainers. Off: the game's classic trainer icons.": "地图上的训练师显示各专业自己的图标、你职业的图标，宠物训练师显示野兽图标。关闭：游戏原有的训练师图标。",
+ "Scroll to quest in log on click": "点击时滚动到日志中的任务",
  "Highlight quest in log on click": "点击时在任务日志中高亮任务",
  "A click on a quest's icon on the map also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's selected in the quest log. For addons that track only your zone's quests (Quest Pin). Turn it off if your tracked quests stop updating in fights.": "在地图上点击任务图标时，如果该任务尚未被追踪，也会像游戏自带的任务图标一样追踪它，使其在任务日志中被选中。适用于只追踪当前区域任务的插件（Quest Pin）。如果追踪的任务在战斗中停止更新，请关闭此项。",
  "Widen the window for the quest log": "为任务日志加宽窗口",

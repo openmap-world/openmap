@@ -642,6 +642,7 @@
  "The search box on the map's title bar. Off: it comes up only while you use its key (Key Bindings > OpenMap: Find a place).": "Поле поиска в заголовке окна карты. Выкл.: оно появляется только пока вы пользуетесь его клавишей (Назначение клавиш > OpenMap: Найти место).",
  "Modern trainer icons": "Новые значки учителей",
  "Trainers on the map with each profession's own icon, your class's icon and a beast for pet trainers. Off: the game's classic trainer icons.": "Учителя на карте со значком своей профессии, значком вашего класса и зверем у учителей питомцев. Выкл.: классические значки учителей из игры.",
+ "Scroll to quest in log on click": "Прокручивать журнал до задания по щелчку",
  "Highlight quest in log on click": "Выделять задание в журнале по щелчку",
  "A click on a quest's icon on the map also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's selected in the quest log. For addons that track only your zone's quests (Quest Pin). Turn it off if your tracked quests stop updating in fights.": "Щелчок по значку задания на карте также начинает отслеживать задание, если оно еще не отслеживается, как это делают собственные значки заданий игры; так оно выбирается в журнале заданий. Для модификаций, которые отслеживают только задания вашей зоны (Quest Pin). Отключите, если отслеживаемые задания перестают обновляться в бою.",
  "Widen the window for the quest log": "Расширять окно для журнала заданий",

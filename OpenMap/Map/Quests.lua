@@ -24,6 +24,7 @@ local L = ns.L
 local function G(name) return _G[name] end
 
 mod.defaults.allQuests = true   -- the quests in your log from every zone (off: Blizzard's, the zone's own map only)
+mod.defaults.scrollQuestOnClick = true
 mod.defaults.trackOnClick = false   -- a click on a quest's icon tracks the quest if it isn't tracked (Click, #645)
 
 local BADGE = { atlas = "UI-QuestPoi-QuestNumber", texture = "Interface\\GossipFrame\\ActiveQuestIcon", size = 22 }
@@ -232,16 +233,69 @@ end
 -- Unless "Highlight quest in log on click" is on (trackOnClick, off by default: #645): with an addon that
 -- tracks only the zone's quests, most icons are an untracked quest's, and their click did nothing but glide.
 -- The first point above is why it's an option: it brings that AddQuestWatch call back for those who ask for it.
+-- Let Blizzard finish laying out the titles after the watch changes. Never open a closed log.
+local scrollRequest = 0
+local function ScrollToQuest(id, request, attempt, expanded)
+	if request ~= scrollRequest then return end
+	if not mod.db.scrollQuestOnClick or InCombatLockdown() then return end
+	local scroll = _G.QuestScrollFrame
+	local pool = scroll and scroll.titleFramePool
+	if not pool or not scroll:IsVisible() then return end
+	local details = _G.QuestMapFrame and _G.QuestMapFrame.DetailsFrame
+	if details and details:IsShown() then return end
+	if not C_SuperTrack.GetSuperTrackedQuestID then return end
+	local function Retry()
+		if attempt < 5 then
+			C_Timer.After(0.05, function() ScrollToQuest(id, request, attempt + 1, expanded) end)
+		end
+	end
+	if C_SuperTrack.GetSuperTrackedQuestID() ~= id then
+		if attempt < 2 then Retry() end
+		return
+	end
+	local top, bottom = scroll:GetTop(), scroll:GetBottom()
+	if not top or not bottom or top <= bottom then return Retry() end
+	for row in pool:EnumerateActive() do
+		if row.questID == id and row:IsShown() then
+			local high, low = row:GetTop(), row:GetBottom()
+			if not high or not low or high <= low then return Retry() end
+			if high <= top and low >= bottom then return end
+			if scroll:GetVerticalScrollRange() <= 0 then return Retry() end
+			local offset = scroll:GetVerticalScroll() + (top + bottom - high - low) / 2
+			scroll:SetVerticalScroll(math.max(0, math.min(offset, scroll:GetVerticalScrollRange())))
+			return
+		end
+	end
+	-- Collapsed sections have no title in the pool. Expand only this quest's section.
+	if not expanded then
+		expanded = true
+		if scroll.ExpandHeaderForQuest then
+			scroll:ExpandHeaderForQuest(id)
+		elseif C_QuestLog.GetHeaderIndexForQuest and C_QuestLog.GetInfo and _G.ExpandQuestHeader then
+			local index = C_QuestLog.GetHeaderIndexForQuest(id)
+			local header = index and index > 0 and C_QuestLog.GetInfo(index)
+			if header and header.isHeader and header.isCollapsed then _G.ExpandQuestHeader(index) end
+		end
+	end
+	Retry()
+end
+
 local ZOOM_TO = 6
 local function Click(pin)
 	local q = pin.data
 	if not q then return end
+	scrollRequest = scrollRequest + 1
+	local request = scrollRequest
 	if C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID and C_QuestLog.GetQuestWatchType then
 		local tracked = C_QuestLog.GetQuestWatchType(q.id) ~= nil   -- (0 is a watch type, automatic: tracked)
 		if tracked or mod.db.trackOnClick then
 			ns.OutOfCombat("quest", function()
 				if not tracked then pcall(C_QuestLog.AddQuestWatch, q.id) end
-				pcall(C_SuperTrack.SetSuperTrackedQuestID, q.id)
+				local ok = pcall(C_SuperTrack.SetSuperTrackedQuestID, q.id)
+				if ok and mod.db.scrollQuestOnClick then
+					local id = q.id
+					C_Timer.After(0, function() ScrollToQuest(id, request, 0, false) end)
+				end
 			end)
 		end
 	end

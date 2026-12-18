@@ -642,6 +642,7 @@
  "The search box on the map's title bar. Off: it comes up only while you use its key (Key Bindings > OpenMap: Find a place).": "지도 제목 표시줄의 검색창입니다. 끄면 그 단축키를 사용할 때만 나타납니다 (단축키 > OpenMap: 장소 찾기).",
  "Modern trainer icons": "새 상급자 아이콘",
  "Trainers on the map with each profession's own icon, your class's icon and a beast for pet trainers. Off: the game's classic trainer icons.": "지도의 상급자를 기술마다의 아이콘, 내 직업의 아이콘, 소환수 조련사는 야수 아이콘으로 표시합니다. 끄면 게임의 기존 상급자 아이콘입니다.",
+ "Scroll to quest in log on click": "클릭 시 퀘스트 목록에서 해당 퀘스트로 스크롤",
  "Highlight quest in log on click": "클릭 시 퀘스트 목록에서 퀘스트 강조",
  "A click on a quest's icon on the map also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's selected in the quest log. For addons that track only your zone's quests (Quest Pin). Turn it off if your tracked quests stop updating in fights.": "지도에서 퀘스트 아이콘을 클릭하면, 추적 중이 아닌 퀘스트도 게임 자체의 퀘스트 아이콘처럼 추적하여 퀘스트 목록에서 선택됩니다. 현재 지역의 퀘스트만 추적하는 애드온(Quest Pin)을 위한 설정입니다. 전투 중에 추적 중인 퀘스트가 갱신되지 않으면 끄십시오.",
  "Widen the window for the quest log": "퀘스트 목록만큼 창 넓히기",

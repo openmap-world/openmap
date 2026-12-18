@@ -642,6 +642,7 @@
  "The search box on the map's title bar. Off: it comes up only while you use its key (Key Bindings > OpenMap: Find a place).": "La casilla de búsqueda en la barra de título del mapa. Desactivada: solo aparece mientras usas su tecla (Asignar teclas > OpenMap: Buscar un lugar).",
  "Modern trainer icons": "Íconos modernos de instructores",
  "Trainers on the map with each profession's own icon, your class's icon and a beast for pet trainers. Off: the game's classic trainer icons.": "Instructores en el mapa con el ícono propio de cada profesión, el ícono de tu clase y una bestia para los instructores de mascotas. Desactivado: los íconos clásicos de instructor del juego.",
+ "Scroll to quest in log on click": "Desplazar el registro hasta la misión al hacer clic",
  "Highlight quest in log on click": "Resaltar la misión en el registro al hacer clic",
  "A click on a quest's icon on the map also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's selected in the quest log. For addons that track only your zone's quests (Quest Pin). Turn it off if your tracked quests stop updating in fights.": "Un clic en el ícono de una misión en el mapa también la sigue si aún no la sigues, como hacen los íconos de misión del propio juego, y así queda seleccionada en el registro de misiones. Para addons que solo siguen las misiones de tu zona (Quest Pin). Desactívalo si tus misiones seguidas dejan de actualizarse en combate.",
  "Widen the window for the quest log": "Ensanchar la ventana para el registro de misiones",

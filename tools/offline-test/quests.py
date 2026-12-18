@@ -475,6 +475,71 @@ class Quests(unittest.TestCase):
         self.click()
         self.left_alone()
 
+    def test_scroll_only_offscreen_active_title(self):
+        self.controller_view()
+        self.lua.execute("""
+            mod.db.trackOnClick = true
+            mod.db.scrollQuestOnClick = true
+            C_SuperTrack.GetSuperTrackedQuestID = function() return active end
+            row = {IsShown = function() return true end,
+                   GetTop = function() return y end, GetBottom = function() return y - 20 end}
+            QuestScrollFrame = {
+                titleFramePool = {EnumerateActive = function() return pairs({[row] = true}) end},
+                IsVisible = function() return not hidden end,
+                GetTop = function() return 300 end, GetBottom = function() return 100 end,
+                GetVerticalScroll = function() return 250 end,
+                GetVerticalScrollRange = function() return 500 end,
+                SetVerticalScroll = function(_, v) result = v end,
+            }
+        """)
+        for y, expected in [(210, None), (60, 400), (350, 110), (700, 0), (-100, 500)]:
+            self.lua.execute("active = nil")
+            self.click()
+            self.lua.execute(f"result = nil y = {y} active = pin.data.id row.questID = active FireTimers()")
+            self.assertEqual(self.lua.eval("result"), expected)
+        for condition in ["hidden = true", "hidden = false active = 0", "mod.db.scrollQuestOnClick = false"]:
+            self.lua.execute("active = nil")
+            self.click()
+            self.lua.execute("result = nil active = pin.data.id " + condition + " FireTimers()")
+            self.assertIsNone(self.lua.eval("result"))
+        self.assertEqual(self.lua.eval("#details"), 0)
+
+    def test_scroll_waits_for_focus_and_expands_only_the_target_header(self):
+        self.controller_view()
+        self.lua.execute("""
+            mod.db.trackOnClick = true
+            mod.db.scrollQuestOnClick = true
+            C_SuperTrack.GetSuperTrackedQuestID = function() return active end
+            titles = {}
+            expansions = 0
+            QuestScrollFrame = {
+                titleFramePool = {EnumerateActive = function() return pairs(titles) end},
+                IsVisible = function() return true end,
+                GetTop = function() return 300 end, GetBottom = function() return 100 end,
+                GetVerticalScroll = function() return 0 end,
+                GetVerticalScrollRange = function() return 500 end,
+                SetVerticalScroll = function(_, v) result = v end,
+                ExpandHeaderForQuest = function(_, id)
+                    assert(id == active)
+                    expansions = expansions + 1
+                end,
+            }
+        """)
+        self.click()
+        self.lua.execute("FireTimers()")
+        self.assertEqual(self.lua.eval("expansions"), 0)
+        self.lua.execute("""
+            active = pin.data.id
+            FireTimers() FireTimers()
+            local title = {questID = active, IsShown = function() return true end,
+                           GetTop = function() return 40 end, GetBottom = function() return 20 end}
+            titles[title] = true
+            FireTimers()
+        """)
+        self.assertEqual(self.lua.eval("expansions"), 1)
+        self.assertEqual(self.lua.eval("result"), 170)
+        self.assertEqual(self.lua.eval("#details"), 0)
+
     def test_click_on_a_tracked_quest_makes_it_the_focused_one(self):
         # (0 is a watch type, automatic: tracked)
         for view, quest in ((self.controller_view, 100), (self.usual_map, 200)):
