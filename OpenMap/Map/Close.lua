@@ -994,6 +994,48 @@ function S.SetView(u, v, hu, hv, zoom, steps, reopening)
 	return true
 end
 
+-- Minimap files covering a normalized world box (native tiles when <= 64 in box, plus land masks)
+function S.MinimapFilesIn(u0, v0, u1, v1, add)
+	if not (add and u0 and u1 and v0 and v1) then return end
+	local conts = ContinentsInView((u0 + u1) / 2, (v0 + v1) / 2, (u1 - u0) / 2, (v1 - v0) / 2)
+	for _, cont in ipairs(conts) do
+		local mapID = CONT_MAP[cont]
+		if mapID and ns.Media and ns.Media.tex then add(ns.Media.tex .. "MapMiniLand\\" .. mapID) end
+		local list = ns.MapMinimap and ns.MapMinimap[cont]
+		if list then
+			local xa, ya = S.ToYards(cont, u0, v0)
+			local xb, yb = S.ToYards(cont, u1, v1)
+			if xa and xb then
+				local tx0, tx1 = math.floor(32 - math.max(ya, yb) / TILE), math.floor(32 - math.min(ya, yb) / TILE)
+				local ty0, ty1 = math.floor(32 - math.max(xa, xb) / TILE), math.floor(32 - math.min(xa, xb) / TILE)
+				if (tx1 - tx0 + 1) * (ty1 - ty0 + 1) <= 64 then
+					for tx = tx0, tx1 do
+						for ty = ty0, ty1 do
+							local fid = list[tx * 64 + ty]
+							if fid then add(fid) end
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Indoor city minimap pictures (Ironforge, Undercity) and surface city minimap tiles (Stormwind, Orgrimmar, ...)
+function S.CityMinimapFiles(mapID, add)
+	if not (add and mapID) then return end
+	local c = ns.MapCityMinimap and ns.MapCityMinimap[mapID]
+	if c and c[6] then
+		local p = c[6]
+		for i = 1, #p, 7 do add(p[i]) end
+	end
+	local l, r, t, b = S.Rect(mapID)
+	if l then
+		local mw, mh = r - l, b - t
+		S.MinimapFilesIn(l - mw, t - mh, r + mw, b + mh, add)
+	end
+end
+
 function mod:CloseOptions(opts, get, set, off)
 	local function noMinimap() return off() or not mod.db.minimap end
 	opts.closeHeader = ns.Header(ns.L["Up close"], 50)

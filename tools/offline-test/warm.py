@@ -1,8 +1,9 @@
-"""Keep-warm in Lua 5.1: the files an opening round a zone reads first (Stitch.lua's S.WarmFiles: the
-zone's own art, then the baked tiles half a zone past each side, nearest first, without repeats, at the
-most `most`; a cave's map is its zone's),
-and the files held as the map closes (Extras.lua's WarmCollect: shown textures, a texture still fading
-in at alpha 0 among them): python -P tools/offline-test/warm.py."""
+"""Keep-warm in Lua 5.1: the files an opening round a zone reads first (Stitch.lua's S.WarmFiles:
+the zone's own masks and art, city masks/minimap, nearby baked tiles half a zone past each side
+nearest first, and neighbouring zones, without repeats, at the most `most`; a cave's map is its
+zone's), S.WarmWorldFiles (pinned world/city/baked art on non-cullBackdrop clients), WarmCollect
+(shown textures, fading textures at alpha 0, and anchored active MaskTextures), and the persistent
+LRU cache & background feeder in Extras.lua: python -P tools/offline-test/warm.py."""
 from pathlib import Path
 import re
 import unittest
@@ -38,7 +39,7 @@ class WarmFilesTests(unittest.TestCase):
                         u0 = i / 10, v0 = j / 10, u1 = (i + 1) / 10, v1 = (j + 1) / 10 }
                 end
             end
-            local function Tex(file, lazy)
+            function Tex(file, lazy)
                 return { omFile = lazy and file or nil, GetTexture = function() return (not lazy) and file or nil end }
             end
             -- map 5: a cave in zone 1; map 6: a map of its own (no parent)
@@ -94,84 +95,101 @@ class WarmFilesTests(unittest.TestCase):
         self.lua.execute("S.built = false")
         self.assertEqual(self.files(), [])
 
+    def test_includes_live_masks_city_masks_minimap_and_nearest_neighbours(self):
+        self.lua.execute("""
+            Baked.use = false
+            Live = { masks = {
+                [1] = { { Tex("Mask\\\\1", false) } },
+                [2] = { { Tex("Mask\\\\2", false) } },
+            } }
+            local maskReg = {
+                IsObjectType = function(_, k) return k == "MaskTexture" end,
+                GetTexture = function() return "CityMask\\\\1" end,
+            }
+            cities = { { { GetRegions = function() return maskReg end }, mapID = 1 } }
+            function S.CityMinimapFiles(id, add) if id == 1 then add("CityMini\\\\1") end end
+            function S.MinimapFilesIn(u0, v0, u1, v1, add) add("ZoneMini\\\\1") end
+            rects[2] = { 0.55, 0.65, 0.45, 0.55 }  -- close neighbour
+            rects[3] = { 0.25, 0.35, 0.25, 0.35 }  -- farther overlapping neighbour
+            rects[4] = { 0.85, 0.95, 0.85, 0.95 }  -- outside box
+            zoneTex[2] = { { Tex("Zone\\\\n2", false) } }
+            zoneTex[3] = { { Tex("Zone\\\\n3", false) } }
+            zoneTex[4] = { { Tex("Zone\\\\n4", false) } }
+        """)
+        files = self.files()
+        self.assertEqual(
+            files,
+            ["Mask\\1", "CityMask\\1", "CityMini\\1", "Zone\\a", "Zone\\b",
+             "ZoneMini\\1", "Mask\\2", "Zone\\n2", "Zone\\n3"],
+        )
 
-class WarmReleaseTimerTests(unittest.TestCase):
+
+class WarmWorldFilesTests(unittest.TestCase):
     def setUp(self):
         self.lua = LuaRuntime(unpack_returned_tuples=True)
         self.lua.execute("""
-            pending, visible = {}, true
-            map = { IsShown = function() return visible end }
-            local function Frame()
-                return { shown = false,
-                    Show = function(self) self.shown = true end,
-                    Hide = function(self) self.shown = false end }
+            NONE = {}
+            ns = { ClientMaps = { cullBackdrop = false } }
+            S = { built = true, chartOff = {} }
+            function Tex(file, lazy)
+                return { omFile = lazy and file or nil, GetTexture = function() return (not lazy) and file or nil end }
             end
-            warmRelease, warmFrame = Frame(), Frame()
-            warmN, warmTex = 0, {}
-            Around = { feed = Frame(), tex = {}, n = 0 }
-            mod = { db = { keepWarm = true }, WarmAround = function() end }
-            ns = { Print = function() end }
-            C_Timer = { After = function(delay, cb)
-                assert(delay == 1) pending[#pending + 1] = cb
-            end }
+            function Mask(file, anchored)
+                return {
+                    IsObjectType = function(_, k) return k == "MaskTexture" end,
+                    GetPoint = function() return anchored and "TOPLEFT" or nil end,
+                    GetTexture = function() return file end,
+                }
+            end
+            function Frame(regions)
+                return {
+                    GetNumRegions = function() return #regions end,
+                    GetRegions = function() return unpack(regions) end,
+                }
+            end
+            backdrop = { Tex("Back\\\\1", false) }
+            backdropSea = { Tex("Sea\\\\1", false) }
+            worldCoast = { Tex("Coast\\\\1", false) }
+            landFill = { Tex("Land\\\\1", false) }
+            S.chartOff = { Tex("Chart\\\\1", false) }
+            root = Frame({ Mask("RootMask\\\\active", true), Mask("RootMask\\\\idle", false) })
+            contRoot = Frame({ Mask("ContMask\\\\1", true) })
+            cities = { { Frame({ Mask("CityMask\\\\1453", true) }), mapID = 1453, bannerTexs = { Tex("Banner\\\\1", false) } } }
+            zoneTex = { [1453] = { { Tex("City\\\\1", true) } } }
+            function S.CityMinimapFiles(id, add) if id == 1453 then add("CityMini\\\\1453") end end
+            Baked = { frame = {}, use = true, path = "Tiles\\\\", tiles = {
+                { name = "0_0" }, { name = "0_1", missing = true }, { name = "1_0", dir = "deDE\\\\" }
+            } }
         """)
-        source = chunk(EXTRAS, r"\nlocal function Warm(?:LetGo|Stop)\(\).*?\nfunction mod:ToggleWarm\(\).*?\nend\n",
-                       "WarmLetGo, WarmStop and ToggleWarm")
-        self.lua.execute(source.replace("local function WarmLetGo", "function WarmLetGo", 1)
-                         .replace("local function WarmStop", "function WarmStop", 1))
+        self.lua.execute(chunk(STITCH, r"\nfunction S\.WarmWorldFiles\(most\)\n.*?\nend\n", "S.WarmWorldFiles"))
 
-    def test_rapid_reopen_waits_for_the_current_opening(self):
-        self.lua.execute("WarmLetGo() visible = false WarmStop() visible = true WarmLetGo()")
-        self.assertEqual(self.lua.eval("#pending"), 2)
-        self.lua.execute("pending[1]()")
-        self.assertFalse(self.lua.eval("warmRelease.shown"))
-        self.lua.execute("pending[2]()")
-        self.assertTrue(self.lua.eval("warmRelease.shown"))
+    def files(self, most=900):
+        t = self.lua.eval("S.WarmWorldFiles")(most)
+        return [t[i] for i in range(1, len(t) + 1)]
 
-    def test_disabling_warm_invalidates_pending_release(self):
-        self.lua.execute("WarmLetGo() mod:ToggleWarm() pending[1]()")
-        self.assertFalse(self.lua.eval("mod.db.keepWarm"))
-        self.assertFalse(self.lua.eval("warmRelease.shown"))
-        self.lua.execute("WarmLetGo()")
-        self.assertEqual(self.lua.eval("#pending"), 1)
+    def test_forever_pins_world_cities_and_baked_tiles(self):
+        self.assertEqual(
+            self.files(),
+            ["Sea\\1", "Coast\\1", "Land\\1", "Chart\\1", "RootMask\\active", "ContMask\\1",
+             "Back\\1", "CityMask\\1453", "Banner\\1", "City\\1", "CityMini\\1453",
+             "Tiles\\0_0", "deDE\\1_0"],
+        )
 
-    def test_disabling_before_first_feed_tick_discards_queued_zone(self):
+    def test_retail_cull_backdrop_skips_bulk_world_and_baked_tiles(self):
+        self.lua.execute("ns.ClientMaps.cullBackdrop = true")
+        self.assertEqual(
+            self.files(),
+            ["Sea\\1", "Coast\\1", "Land\\1", "Chart\\1", "RootMask\\active", "ContMask\\1"],
+        )
+
+    def test_skips_baked_tiles_when_too_many_and_respects_cap(self):
         self.lua.execute("""
-            warmFrame, visible, zone = nil, false, 1
-            function InCombatLockdown() return false end
-            C_Map = { GetBestMapForUnit = function() return zone end }
-            ns.Safe = { Value = function(value) return value end }
-            ns.MapStitch = { IsBuilt = function() return true end,
-                WarmFiles = function(id) return { "zone" .. id } end }
+            Baked.tiles = {}
+            for i = 1, 401 do Baked.tiles[i] = { name = "t" .. i } end
         """)
-        self.lua.execute(chunk(EXTRAS, r"\nfunction mod\.WarmAround\(\).*?\nend\n", "WarmAround"))
-        self.lua.execute("mod.WarmAround()")
-        self.assertTrue(self.lua.eval('Around.feed.shown and Around.files[1] == "zone1"'))
-        self.lua.execute("mod:ToggleWarm()")
-        self.assertFalse(self.lua.eval("Around.feed.shown"))
-        self.assertTrue(self.lua.eval("Around.files == nil and Around.mapID == nil"))
-        self.lua.execute("zone = 2 mod:ToggleWarm()")
-        self.assertTrue(self.lua.eval('Around.feed.shown and Around.files[1] == "zone2" and Around.at == 1'))
-
-    def test_reenabling_warm_does_not_revive_old_release(self):
-        self.lua.execute("WarmLetGo() mod:ToggleWarm() mod:ToggleWarm() pending[1]()")
-        self.assertTrue(self.lua.eval("mod.db.keepWarm"))
-        self.assertFalse(self.lua.eval("warmRelease.shown"))
-        self.lua.execute("WarmLetGo() pending[2]()")
-        self.assertTrue(self.lua.eval("warmRelease.shown"))
-
-    def test_normal_opening_still_releases_then_stops_on_close(self):
-        self.lua.execute("WarmLetGo()")
-        self.assertEqual(self.lua.eval("#pending"), 1)
-        self.assertFalse(self.lua.eval("warmRelease.shown"))
-        self.lua.execute("pending[1]()")
-        self.assertTrue(self.lua.eval("warmRelease.shown"))
-        self.lua.execute("visible = false WarmStop()")
-        self.assertFalse(self.lua.eval("warmRelease.shown"))
-
-    def test_closing_without_reopening_does_not_restart_release(self):
-        self.lua.execute("WarmLetGo() visible = false WarmStop() pending[1]()")
-        self.assertFalse(self.lua.eval("warmRelease.shown"))
+        files = self.files()
+        self.assertNotIn("Tiles\\t1", files)
+        self.assertEqual(len(self.files(most=4)), 4)
 
 
 class BakedBuildTests(unittest.TestCase):
@@ -204,66 +222,183 @@ class BakedBuildTests(unittest.TestCase):
         self.assertEqual(set(self.dirs().values()), {"Tex/MapZones/"})
 
 
-class WarmHoldTests(unittest.TestCase):
+class WarmCacheAndFeedTests(unittest.TestCase):
     def setUp(self):
         self.lua = LuaRuntime(unpack_returned_tuples=True)
         self.lua.execute("""
-            warmN, warmTex = 0, {}
-            reads, checks, writes, shows = 0, 0, 0, 0
-            warmFrame = { Show = function() end }
-            files = {}
-            mod = { db = {} }
-            ns = { MapStitch = { IsBuilt = function() return true end,
-                Root = function() return {} end } }
-            function WarmCollect(_, out)
-                for i, file in ipairs(files) do out[i] = file end
-            end
+            writes, shows, visible, combat, zone = 0, 0, false, false, 1
+            function wipe(t) for k in pairs(t) do t[k] = nil end return t end
+            function InCombatLockdown() return combat end
             function geterrorhandler() return error end
-            function WarmSlot(list, i)
-                if not list[i] then
-                    list[i] = { GetTexture = function(self) reads = reads + 1 return self.file end,
-                        IsShown = function(self) checks = checks + 1 return self.shown end,
-                        SetTexture = function(self, file) writes = writes + 1 self.file = file end,
-                        Show = function(self) shows = shows + 1 self.shown = true end,
-                        Hide = function(self) self.shown = false end }
+            map = { IsShown = function() return visible end }
+            C_Map = { GetBestMapForUnit = function() return zone end }
+            C_Timer = { After = function(_, cb) pendingTimer = cb end }
+            ns = {
+                Print = function() end,
+                Safe = { Value = function(v) return v end },
+                MapStitch = {
+                    IsBuilt = function() return true end,
+                    Root = function() return rootFrame end,
+                    WarmFiles = function(id) return { "zone" .. id .. "_a", "zone" .. id .. "_b" } end,
+                    WarmWorldFiles = function() return { "world_1", "world_2" } end,
+                },
+            }
+            mod = { db = { keepWarm = true }, TimeAfter = function(_, fn) return fn() end }
+            function CreateFrame()
+                local f = { shown = false }
+                function f:Show() self.shown = true end
+                function f:Hide() self.shown = false end
+                function f:IsShown() return self.shown end
+                function f:SetFrameStrata() end
+                function f:SetSize(w, h) self.w, self.h = w, h end
+                function f:SetPoint() end
+                function f:SetScript(_, fn) self.update = fn end
+                function f:CreateTexture()
+                    local t = { shown = false }
+                    function t:SetAllPoints() end
+                    function t:SetAlpha(a) self.alpha = a end
+                    function t:SetBlendMode(m) self.blend = m end
+                    function t:SetVertexColor(r, g, b) self.r, self.g, self.b = r, g, b end
+                    function t:SetTexture(file) writes = writes + 1 self.file = file end
+                    function t:GetTexture() return self.file end
+                    function t:Show() shows = shows + 1 self.shown = true end
+                    function t:Hide() self.shown = false end
+                    function t:IsShown() return self.shown end
+                    return t
                 end
-                return list[i]
+                return f
+            end
+            rootFrame = {
+                IsShown = function() return true end,
+                GetAlpha = function() return 1 end,
+                GetNumRegions = function() return #collected end,
+                GetRegions = function() return unpack(collected) end,
+                GetNumChildren = function() return 0 end,
+                GetChildren = function() return end,
+            }
+            function MakeTex(file)
+                return {
+                    IsObjectType = function(_, k) return k == "Texture" end,
+                    IsShown = function() return true end,
+                    GetAlpha = function() return 1 end,
+                    GetTexture = function() return file end,
+                }
+            end
+            collected = {}
+        """)
+        source = chunk(
+            EXTRAS,
+            r"\nlocal WARM_MOST = .*?\nfunction mod:ToggleWarm\(\)\n.*?\nend\n",
+            "warm cache block",
+        )
+        # Expose locals for inspection in unit tests
+        for name in (
+            "WARM_MOST",
+            "warmFrame, warmTex, warmN",
+            "Warm",
+            "Around",
+        ):
+            source = source.replace("local " + name, name, 1)
+        for fn in ("WarmSlot", "WarmTouch", "WarmCollect", "WarmHold", "WarmQueue", "WarmLetGo"):
+            source = source.replace("local function " + fn, "function " + fn, 1)
+        self.lua.execute(source)
+        self.lua.execute("""
+            function Tick()
+                writes = 0
+                if Around.feed.shown then Around.feed.update(Around.feed) end
+                return writes
             end
         """)
-        source = chunk(EXTRAS, r"\nlocal function WarmHold\(\)\n.*?\nend\n", "WarmHold")
-        self.lua.execute(source.replace("local function WarmHold", "function WarmHold", 1))
-        self.lua.execute("files = { 'A', 'B', 'C' } WarmHold()")
-        self.assertEqual(self.lua.eval("writes"), 3)
-        self.assertEqual(self.lua.eval("warmN"), 3)
+
+    def test_warm_slot_uses_nonzero_additive_8x8_frame(self):
+        self.lua.execute("WarmTouch('A', false)")
+        self.assertEqual(self.lua.eval("warmFrame.w, warmFrame.h"), (8, 8))
+        self.assertEqual(self.lua.eval("warmTex[1].blend"), "ADD")
+        self.assertGreater(self.lua.eval("warmTex[1].r"), 0)
+
+    def test_unchanged_or_reordered_view_does_not_reassign_textures(self):
+        self.lua.execute("collected = { MakeTex('A'), MakeTex('B'), MakeTex('C') } WarmHold()")
+        self.assertEqual(self.lua.eval("writes, warmN"), (3, 3))
         self.lua.execute("writes, shows = 0, 0")
+        self.lua.execute("collected = { MakeTex('C'), MakeTex('A'), MakeTex('B') } WarmHold()")
+        self.assertEqual(self.lua.eval("writes, shows, warmN"), (0, 0, 3))
 
-    def test_unchanged_view_does_not_reassign_held_textures(self):
-        self.lua.execute("WarmHold()")
-        self.assertEqual(self.lua.eval("writes"), 0)
-        self.assertEqual(self.lua.eval("shows"), 0)
-        self.assertEqual(self.lua.eval("warmN"), 3)
-
-    def test_fully_released_slots_need_no_reads(self):
-        self.lua.execute("files = {} WarmHold()")
-        self.lua.execute("files = { 'A', 'B', 'C' } reads, checks, writes, shows = 0, 0, 0, 0 WarmHold()")
-        self.assertEqual(self.lua.eval("reads, checks, writes, shows"), (0, 0, 3, 3))
-
-    def test_changed_view_updates_only_changed_and_surplus_slots(self):
-        self.lua.execute("files = { 'A', 'D' } WarmHold()")
-        self.assertEqual(self.lua.eval("writes"), 2)
-        self.assertEqual(self.lua.eval("warmN"), 2)
-        self.assertTrue(self.lua.eval("warmTex[2].file == 'D' and warmTex[3].file == nil"))
-        self.assertFalse(self.lua.eval("warmTex[3].shown"))
-        self.lua.execute("files = { 'A', 'D', 'E' } reads, checks, writes, shows = 0, 0, 0, 0 WarmHold()")
-        self.assertEqual(self.lua.eval("reads, checks, writes, shows"), (2, 2, 1, 1))
-        self.assertEqual(self.lua.eval("warmN"), 3)
-        self.assertTrue(self.lua.eval("warmTex[3].file == 'E' and warmTex[3].shown"))
-
-    def test_hidden_slot_is_shown_again_without_reassigning_its_file(self):
-        self.lua.execute("warmTex[1]:Hide() WarmHold()")
-        self.assertEqual(self.lua.eval("writes"), 0)
-        self.assertEqual(self.lua.eval("shows"), 1)
+    def test_hidden_slot_reshown_without_reassigning_texture(self):
+        self.lua.execute("WarmTouch('A', false) writes, shows = 0, 0 warmTex[1]:Hide() WarmTouch('A', false)")
+        self.assertEqual(self.lua.eval("writes, shows"), (0, 1))
         self.assertTrue(self.lua.eval("warmTex[1].shown"))
+
+    def test_lru_evicts_oldest_unpinned_slot_and_protects_pinned(self):
+        self.lua.execute("""
+            WARM_MOST = 3
+            WarmTouch('P', true)   -- slot 1, pinned, seq 1
+            WarmTouch('A', false)  -- slot 2, seq 2
+            WarmTouch('B', false)  -- slot 3, seq 3
+            WarmTouch('A', false)  -- refresh A -> seq 4 (B is now LRU)
+            WarmTouch('C', false)  -- evicts B (slot 3), keeps pinned P and refreshed A
+        """)
+        self.assertEqual(self.lua.eval("warmN"), 3)
+        self.assertIsNotNone(self.lua.eval("Warm.byFile['P']"))
+        self.assertIsNotNone(self.lua.eval("Warm.byFile['A']"))
+        self.assertIsNone(self.lua.eval("Warm.byFile['B']"))
+        self.assertEqual(self.lua.eval("Warm.byFile['C']"), 3)
+        self.assertEqual(self.lua.eval("warmTex[3].file"), "C")
+
+    def test_all_pinned_full_cache_does_not_evict_or_error(self):
+        self.lua.execute("""
+            WARM_MOST = 2
+            WarmTouch('P1', true)
+            WarmTouch('P2', true)
+            writes = 0
+            WarmTouch('X', false)
+        """)
+        self.assertEqual(self.lua.eval("writes, warmN"), (0, 2))
+        self.assertIsNone(self.lua.eval("Warm.byFile['X']"))
+
+    def test_opening_map_pauses_feed_without_clearing_cache(self):
+        self.lua.execute("mod.WarmAround() Tick() visible = true WarmLetGo()")
+        self.assertFalse(self.lua.eval("Around.feed.shown"))
+        self.assertEqual(self.lua.eval("warmN"), 4)
+        self.assertIsNotNone(self.lua.eval("Warm.byFile['world_1']"))
+
+    def test_feed_respects_step_limit_pauses_in_combat_and_resumes(self):
+        self.lua.execute("""
+            local files = {}
+            for i = 1, 25 do files[i] = 'f' .. i end
+            WarmQueue(files, false)
+        """)
+        self.assertEqual(self.lua.eval("Tick()"), 10)
+        self.assertEqual(self.lua.eval("warmN"), 10)
+        self.lua.execute("combat = true")
+        self.assertEqual(self.lua.eval("Tick()"), 0)
+        self.assertFalse(self.lua.eval("Around.feed.shown"))
+        self.lua.execute("combat = false Around.feed:Show()")
+        self.assertEqual(self.lua.eval("Tick()"), 10)
+        self.assertEqual(self.lua.eval("Tick()"), 5)
+        self.assertEqual(self.lua.eval("warmN"), 25)
+        self.assertFalse(self.lua.eval("Around.feed.shown"))
+        self.assertEqual(self.lua.eval("#Warm.queue"), 0)
+
+    def test_queue_dedups_and_promotes_pending_item_to_pinned(self):
+        self.lua.execute("WarmQueue({ 'A', 'B' }, false) WarmQueue({ 'B' }, true)")
+        self.assertEqual(self.lua.eval("#Warm.queue"), 2)
+        self.lua.execute("Tick()")
+        self.assertFalse(self.lua.eval("Warm.pinned[Warm.byFile['A']] == true"))
+        self.assertTrue(self.lua.eval("Warm.pinned[Warm.byFile['B']] == true"))
+
+    def test_toggle_warm_off_clears_cache_and_queue_and_on_rewarms(self):
+        self.lua.execute("mod.WarmAround() Tick()")
+        self.assertEqual(self.lua.eval("warmN"), 4)
+        self.lua.execute("mod:ToggleWarm()")
+        self.assertFalse(self.lua.eval("mod.db.keepWarm"))
+        self.assertEqual(self.lua.eval("warmN, #Warm.queue"), (0, 0))
+        self.assertFalse(self.lua.eval("Around.feed.shown or warmFrame.shown or Warm.worldDone"))
+        self.assertIsNone(self.lua.eval("Warm.byFile['world_1']"))
+        self.lua.execute("zone = 2 mod:ToggleWarm()")
+        self.assertTrue(self.lua.eval("mod.db.keepWarm and Around.feed.shown"))
+        self.lua.execute("Tick()")
+        self.assertIsNotNone(self.lua.eval("Warm.byFile['zone2_a']"))
+        self.assertIsNotNone(self.lua.eval("Warm.byFile['world_1']"))
 
 
 class WarmCollectTests(unittest.TestCase):
@@ -271,11 +406,13 @@ class WarmCollectTests(unittest.TestCase):
         self.lua = LuaRuntime(unpack_returned_tuples=True)
         self.lua.execute("""
             WARM_MOST = 1200
-            function Region(file, shown, alpha, step)
+            function Region(file, shown, alpha, step, kind, anchored)
+                kind = kind or "Texture"
                 return { file = file, shown = shown, alpha = alpha, omStep = step,
-                    IsObjectType = function(self, kind) return kind == "Texture" end,
+                    IsObjectType = function(_, k) return k == kind end,
                     IsShown = function(self) return self.shown end,
                     GetAlpha = function(self) return self.alpha end,
+                    GetPoint = function() return anchored and "TOPLEFT" or nil end,
                     GetTexture = function(self) return self.file end }
             end
             function Frame(regions, children, shown, alpha)
@@ -291,9 +428,19 @@ class WarmCollectTests(unittest.TestCase):
                 list[1] = Region("anchors' frame", true, 1)
                 return list
             end
-            root = Frame({ Region("shown", true, 1), Region("fading", true, 0, 0.25), Region("faded out", true, 0),
-                Region("hidden", false, 1), Region("shown", true, 1) },
-                { Frame({ Region("in a muted layer", true, 1) }, nil, true, 0), Frame({ Region("child", true, 1) }) })
+            root = Frame({
+                Region("shown", true, 1),
+                Region("fading", true, 0, 0.25),
+                Region("faded out", true, 0),
+                Region("hidden", false, 1),
+                Region("shown", true, 1),
+                Region("active mask", true, 1, nil, "MaskTexture", true),
+                Region("unanchored mask", true, 1, nil, "MaskTexture", false),
+                Region("hidden mask", false, 1, nil, "MaskTexture", true),
+            }, {
+                Frame({ Region("in a muted layer", true, 1) }, nil, true, 0),
+                Frame({ Region("child", true, 1) }),
+            })
         """)
         source = chunk(EXTRAS, r"\nlocal WARM_REGIONS.*?\nlocal function WarmCollect\(f, files, seen\)\n.*?\nend\n", "WarmCollect")
         self.lua.execute(source.replace("local function WarmCollect", "function WarmCollect", 1))
@@ -307,81 +454,9 @@ class WarmCollectTests(unittest.TestCase):
             return f end)()""")
         self.assertEqual([files[i] for i in range(1, len(files) + 1)], ["child"])
 
-    def test_shown_and_fading_held_once(self):
+    def test_shown_fading_and_active_masks_held_once(self):
         files = self.lua.eval("(function() local f = {} WarmCollect(root, f, {}) return f end)()")
-        self.assertEqual([files[i] for i in range(1, len(files) + 1)], ["shown", "fading", "child"])
-
-
-class WarmAroundFeedTests(unittest.TestCase):
-    def setUp(self):
-        self.lua = LuaRuntime(unpack_returned_tuples=True)
-        self.lua.execute("""
-            operations, shown, combat = 0, false, false
-            map = { IsShown = function() return shown end }
-            function InCombatLockdown() return combat end
-            mod = { TimeAfter = function(_, fn) return fn() end }
-            function CreateFrame()
-                return { Hide = function(self) self.shown = false end,
-                    Show = function(self) self.shown = true end,
-                    SetScript = function(self, _, fn) self.update = fn end }
-            end
-            function WarmSlot(list, i)
-                if not list[i] then
-                    list[i] = { SetTexture = function(self, file)
-                            operations = operations + 1 self.file = file
-                        end,
-                        Show = function(self) self.shown = true end,
-                        Hide = function(self) self.shown = false end }
-                end
-                return list[i]
-            end
-        """)
-        source = chunk(EXTRAS, r"\nlocal Around = .*?\nend\)\n", "Around.feed")
-        self.lua.execute(source.replace("local Around =", "Around =", 1))
-        self.lua.execute("""
-            function Start(old, new)
-                for i = 1, old do
-                    local t = WarmSlot(Around.tex, i) t:SetTexture("old" .. i) t:Show()
-                end
-                Around.n, Around.at, Around.files = old, 1, {}
-                for i = 1, new do Around.files[i] = "new" .. i end
-                Around.feed:Show()
-            end
-            function Tick()
-                operations = 0
-                if Around.feed.shown then Around.feed.update(Around.feed) end
-                return operations
-            end
-        """)
-
-    def test_smaller_zone_shares_the_step_limit_between_loads_and_releases(self):
-        self.lua.execute("Start(400, 3)")
-        ticks = 0
-        while self.lua.eval("Around.files ~= nil"):
-            self.assertLessEqual(self.lua.eval("Tick()"), 10)
-            ticks += 1
-            self.assertLessEqual(ticks, 40)
-        self.assertEqual(ticks, 40)
-        self.assertEqual(self.lua.eval("Around.n"), 3)
-        self.assertFalse(self.lua.eval("Around.feed.shown"))
-        self.assertTrue(self.lua.eval('Around.tex[1].file == "new1" and Around.tex[3].shown'))
-        self.assertTrue(self.lua.eval("Around.tex[4].file == nil and not Around.tex[400].shown"))
-
-    def test_growing_zone_still_finishes_and_hides_the_feed(self):
-        self.lua.execute("Start(3, 12)")
-        self.assertEqual(self.lua.eval("Tick()"), 10)
-        self.assertEqual(self.lua.eval("Tick()"), 2)
-        self.assertEqual(self.lua.eval("Around.n"), 12)
-        self.assertTrue(self.lua.eval("Around.files == nil and not Around.feed.shown"))
-
-    def test_cleanup_pauses_in_combat_and_can_resume(self):
-        self.lua.execute("Start(40, 3) Tick() combat = true")
-        self.assertEqual(self.lua.eval("Tick()"), 0)
-        self.assertEqual(self.lua.eval("Around.n"), 33)
-        self.assertTrue(self.lua.eval("Around.files ~= nil and not Around.feed.shown"))
-        self.lua.execute("combat = false Around.feed:Show()")
-        self.assertEqual(self.lua.eval("Tick()"), 10)
-        self.assertEqual(self.lua.eval("Around.n"), 23)
+        self.assertEqual([files[i] for i in range(1, len(files) + 1)], ["shown", "fading", "active mask", "child"])
 
 
 if __name__ == "__main__":
