@@ -2638,10 +2638,16 @@ loader:SetScript("OnUpdate", function(self)
 		if tex.omFile then
 			tex:SetTexture(tex.omFile, nil, nil, "TRILINEAR")
 			tex.omFile = nil
-			tex:SetAlpha(0)
-			tex.omStep = 0
-			fading[tex] = now
-			fadingN = fadingN + 1
+			-- already resident in memory: skip the fade-in
+			if tex.IsObjectLoaded and tex:IsObjectLoaded() then
+				tex:SetAlpha(1)
+				tex.omStep = nil
+			else
+				tex:SetAlpha(0)
+				tex.omStep = 0
+				fading[tex] = now
+				fadingN = fadingN + 1
+			end
 			n = n + 1
 		end
 	end
@@ -2709,6 +2715,14 @@ S.softIn.frame:SetScript("OnUpdate", function(self)
 	if not any then self:Hide() end
 end)
 function S.FadeIn(tex, target)
+	-- already resident in memory: show at its target alpha at once
+	if tex.IsObjectLoaded and tex:IsObjectLoaded() then
+		S.softIn.list[tex] = nil
+		tex.omTarget = nil
+		tex.omStep = nil
+		tex:SetAlpha(target or 1)
+		return
+	end
 	tex.omTarget = target or tex.omTarget or 1
 	tex.omStep = 0
 	tex:SetAlpha(0)
@@ -2725,13 +2739,53 @@ end
 -- piece by piece: the map felt clunky to open). Released once nothing's been queued for SETTLE (the files
 -- set; the game reads them in a moment after), not before MIN, and at MOST however busy (a slow disk never
 -- leaves the map blank). Not while /openmap bench runs: it shows and hides the art itself
-S.gate = { frame = CreateFrame("Frame"), MIN = 0.08, SETTLE = 0.1, MOST = 0.7, FADE = 0.25 }
+S.gate = { frame = CreateFrame("Frame"), MIN = 0.02, SETTLE = 0.02, MOST = 0.8, FADE = 0.12 }
+function S.gate.Loaded()
+	if loadAt <= #loadQueue then return false end
+	if Baked.frame and Baked.frame:IsShown() then
+		for _, t in ipairs(Baked.tiles) do
+			if t.shown and t.tex and not t.missing and t.tex.IsObjectLoaded and not t.tex:IsObjectLoaded() then return false end
+		end
+	end
+	for _, c in ipairs(cities) do
+		if c[1]:IsShown() and (c.alpha or 0) > 0.003 then
+			for _, e in ipairs(zoneTex[c.mapID] or NONE) do
+				local tex = e[1]
+				if e.shown and tex.IsObjectLoaded and not tex:IsObjectLoaded() then return false end
+			end
+			for _, r in ipairs({ c[1]:GetRegions() }) do
+				if r:IsObjectType("MaskTexture") and r:IsShown() and r.IsObjectLoaded and not r:IsObjectLoaded() then return false end
+			end
+		end
+	end
+	if detailLive then
+		for mapID, here in pairs(inView) do
+			if here == true then
+				for _, e in ipairs(zoneTex[mapID] or NONE) do
+					local tex = e[1]
+					if e.shown and tex.IsObjectLoaded and not tex:IsObjectLoaded() then return false end
+				end
+			end
+		end
+	end
+	local mini = S.closeLayers and S.closeLayers.minimap
+	if mini and mini:IsShown() and (mini.GetNumRegions and mini:GetNumRegions() <= 512) then
+		for _, r in ipairs({ mini:GetRegions() }) do
+			if r:IsShown() and r.IsObjectLoaded and not r:IsObjectLoaded() then return false end
+		end
+	end
+	for tex in pairs(S.softIn.list) do
+		if tex:IsShown() and tex.IsObjectLoaded and not tex:IsObjectLoaded() then return false end
+	end
+	return true
+end
 S.gate.frame:Hide()
 S.gate.frame:SetScript("OnUpdate", function(self)
 	local g, now = S.gate, GetTime()
 	if not root then self:Hide() return end
 	if not g.fadeAt then
-		if loadAt <= #loadQueue then g.setAt = nil elseif not g.setAt then g.setAt = now end
+		local ok = g.Loaded()
+		if not ok then g.waited = true g.setAt = nil elseif not g.setAt then g.setAt = now end
 		local ready = g.setAt and now - g.setAt >= g.SETTLE and now - g.at >= g.MIN
 		if not ready and now - g.at < g.MOST then return end
 		-- (each piece's own fade done now: they come in as one, under the art's)
@@ -2740,6 +2794,11 @@ S.gate.frame:SetScript("OnUpdate", function(self)
 		fadingN = 0
 		for tex in pairs(S.softIn.list) do tex:SetAlpha(tex.omTarget or 1) tex.omTarget = nil end
 		wipe(S.softIn.list)
+		if not g.waited then
+			g.Alpha(1)
+			self:Hide()
+			return
+		end
 		g.fadeAt = now
 	end
 	local t = (now - g.fadeAt) / g.FADE
@@ -2747,7 +2806,7 @@ S.gate.frame:SetScript("OnUpdate", function(self)
 		g.Alpha(1)
 		self:Hide()
 	else
-		g.Alpha(t * t * (3 - 2 * t))
+		g.Alpha(0.005 + 0.995 * t * t * (3 - 2 * t))
 	end
 end)
 -- the art, OpenMap's icons (pinRoot: on the map's view, not the art) and the sea chart (beside the art), in as
@@ -2761,10 +2820,16 @@ end
 function S.Gate()
 	if not root then return end
 	local wm = ns:GetModule("worldmap")
-	if wm and wm.benching then S.gate.Alpha(1) S.gate.frame:Hide() return end
+	-- already culled and every shown tile resident: open at once instead of blanking and fading in
+	if (wm and wm.benching) or (cullBox ~= nil and S.gate.Loaded()) then
+		S.gate.Alpha(1)
+		S.gate.frame:Hide()
+		return
+	end
 	local g = S.gate
-	g.at, g.setAt, g.fadeAt = GetTime(), nil, nil
-	g.Alpha(0)
+	g.at, g.setAt, g.fadeAt, g.waited = GetTime(), nil, nil, false
+	-- tiny non-zero alpha so the renderer still submits the frame and streams textures
+	g.Alpha(0.005)
 	g.frame:Show()
 end
 
@@ -3670,7 +3735,7 @@ end
 local CULL = { margin = ns.ClientMaps and ns.ClientMaps.cullMargin or 0.35, keep = 0.1, zoom = 1.6 }
 -- whether a view has been culled yet (none before the session's first opening, or after the bench's
 -- S.ResetShown): WorldMap.lua's ApplyZoom culls the view at once then
-function S.Culled() return cullBox ~= nil end
+function S.Culled() return cullBox ~= nil and cullBox.done == true end
 function S.Cull(u0, v0, u1, v1)
 	if not root then return end
 	local w, h = u1 - u0, v1 - v0
