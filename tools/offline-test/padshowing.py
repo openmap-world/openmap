@@ -205,6 +205,28 @@ class PadShowingTests(unittest.TestCase):
         self.assertFalse(self.ev("OM.Showing()"))
         self.assertEqual(self.told(), ["pad", "false"])
 
+    def test_explored_land_is_read_again_on_screen_and_at_the_next_showing(self):
+        # (WorldMap.lua's Setup, which reads it again for the usual map, doesn't run with the controller view, #810)
+        self.lua.execute("""
+            read = 0
+            function S.RefreshExplored() read = read + 1 end
+            Open()
+            assert(events.MAP_EXPLORATION_UPDATED, "the controller view listens for exploring")
+            events.MAP_EXPLORATION_UPDATED()
+            assert(read == 1, "on screen: at once")
+            WorldMapFrame:Hide()
+            events.ZONE_CHANGED()
+            events.ZONE_CHANGED_NEW_AREA()
+            assert(read == 1, "away: not while the map is closed")
+            WorldMapFrame:Show()
+            Tick()
+            assert(read == 2, "away: once, as it next shows")
+            WorldMapFrame:Hide()
+            WorldMapFrame:Show()
+            Tick()
+            assert(read == 2, "nothing explored since: not again")
+        """)
+
 
 if __name__ == "__main__":
     unittest.main()
