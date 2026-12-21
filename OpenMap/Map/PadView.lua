@@ -56,6 +56,7 @@ local POINTER_LEVEL = 9990      --  fixed, from 2015: Extras.lua) ... and the pa
 local map, sc, view, canvas
 local pointer                   -- the pad's cursor, drawn again over the art (Blizzard's is under it)
 local built, failed = false, false
+local exploredDirty = false     -- explored somewhere with the view away: its pieces read again as it shows
 local u, v, zoom                -- the view: world centre (normalized) and zoom (1: the whole world fits)
 local glide                     -- A or X's zoom under way
 local lastX, lastY              -- the pad's cursor on the last frame (screen px): Blizzard re-centres it
@@ -1048,6 +1049,10 @@ local function Show()
 		if mod.OnPadView then mod.OnPadView(false) end   -- (API.lua: other addons told)
 		return
 	end
+	if exploredDirty then
+		exploredDirty = false
+		S.RefreshExplored()
+	end
 	-- the view to open on, as Options' "When reopening the map" has it (Nav.lua's SavedView, as the usual
 	-- map opens); nothing to go on there (in an instance, nothing saved): where it was, else around you
 	local su, sv, sz
@@ -1379,6 +1384,21 @@ local function Setup()
 	ns.RegisterEvent(owner, "INPUT_DEVICE_INTERFACE_TRANSITION", function()
 		if map:IsShown() then if On() then Show() else Hide() end end
 	end)
+	-- explored somewhere (a new subzone, a zone or a city too, as WorldMap.lua's Setup has it for the usual
+	-- map, which isn't set up with the controller view): the built art's pieces read again, at once with
+	-- the view up, else as it next shows. Unexplored land stayed until a /reload (#810)
+	local function Explored()
+		if not built or not S.IsBuilt() then return end
+		if mod.PadViewShown() then
+			S.RefreshExplored()
+			dirty = true
+		else
+			exploredDirty = true
+		end
+	end
+	for _, event in ipairs({ "MAP_EXPLORATION_UPDATED", "ZONE_CHANGED", "ZONE_CHANGED_NEW_AREA" }) do
+		ns.RegisterEvent(owner, event, Explored)
+	end
 	if map:IsShown() then Show() end
 end
 
