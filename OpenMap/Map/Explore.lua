@@ -48,6 +48,10 @@ local function On() return mod.db and mod.db.explore and S.IsBuilt() end
 -- Elwynn's 12 explored read 6/12 and Tirisfal's 16 read 0/16 (#445 #478). So a piece is explored when the
 -- game lists it, or one at its place, or says its own ground is explored where its pin is (a piece redrawn
 -- somewhere else: two of Alterac's, one each of Hillsbrad's, Desolace's and Stranglethorn's)
+--
+-- A zone redrawn has most of its pieces somewhere else (Eastern Plaguelands: all 22), and what the ground says
+-- didn't make up for it: explored, they kept their outlines and pins, and Tyr's Hand explored counted for Corin's
+-- Crossing, now drawn where that was (#794 #801 #832). Those have their place in the newer art in the data, `drawn`
 local NEAR = 8                  -- px a piece's corner may sit from its place in the zone's other art (3 at the most, then 20 and up)
 local exploredNow = {}          -- mapID -> { key = true, at = { { x, y }, ... }, loose = { key = found } }, for the making in hand (Fresh empties it)
 local function Fresh() wipe(exploredNow) end
@@ -82,18 +86,19 @@ local function Unexplored(mapID, key)
 		end
 		exploredNow[mapID] = now
 	end
-	if now.earned or now[key] then return false end
+	local z = zones[mapID]
+	local p = z and DATA.pieces[z.art][key]
+	local place = p and p.drawn or key       -- (where the game draws it now)
+	if now.earned or now[place] then return false end
 	local found = now.loose[key]
 	if found == nil then
 		found = false
-		local _, _, x, y = strsplit(":", key)
+		local _, _, x, y = strsplit(":", place)
 		x, y = tonumber(x), tonumber(y)
 		for _, at in ipairs(now.at) do
 			if math.abs(at[1] - x) <= NEAR and math.abs(at[2] - y) <= NEAR then found = true break end
 		end
-		local z = zones[mapID]
-		local p = not found and z and DATA.pieces[z.art][key]
-		if p then found = GroundExplored(mapID, p) end
+		if p and not found then found = GroundExplored(mapID, p) end
 		now.loose[key] = found
 	end
 	return not found
