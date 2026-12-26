@@ -4096,7 +4096,9 @@ function S.RefreshExplored()
 	if cities.Refresh() then changed = true end
 	if changed then Shade.Places.Refresh() end
 	if changed and lastGrade then S.ApplyGrade(unpack(lastGrade)) end
-	if changed then S.RefreshFound() end
+	-- (places are found by the ground there, not by the pieces: one whose achievement place is done reads explored
+	-- before the game lists it, so there may be no change to see as its data comes in, and they'd stay hidden, #805)
+	if changed or places.foundOnly then S.RefreshFound() end
 	if changed then for _, fn in ipairs(S.exploredHooks) do fn() end end
 end
 
