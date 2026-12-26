@@ -230,6 +230,28 @@ class FoundTests(unittest.TestCase):
         self.lua.execute("explored = true")
         self.assertTrue(self.found(0.6, 0.6))
 
+    def test_asked_again_though_no_piece_changed(self):
+        # (built before the game sent what's explored: the piece reads explored by its achievement place from the
+        # start, so it never changes, and the zone's docks and dungeons stayed hidden all session, #805)
+        self.lua.execute("""
+            local piece, regraded = { unexplored = false }, 0
+            pieces = { [1411] = { ["1:1:0:0"] = piece } }
+            C_MapExplorationInfo.GetExploredMapTextures = function() return {} end
+            S.Achieved = function() return true end
+            cities.Refresh = function() return false end
+            Shade = { Places = { Refresh = function() regraded = regraded + 1 end } }
+            S.exploredHooks = { function() regraded = regraded + 1 end }
+            pin = { u = 0.6, v = 0.6, SetShown = function(self, on) self.shown = on end, Show = function(self) self.shown = true end }
+            pins = { pin }
+            function Regraded() return regraded end
+        """)
+        for name in ("S.RefreshFound", "S.SetFoundOnly", "S.RefreshExplored"): self.lua.execute(chunk(name))
+        self.lua.execute("S.SetFoundOnly(true)")
+        self.assertFalse(self.lua.eval("pin.shown"))
+        self.lua.execute("explored = true S.RefreshExplored()")
+        self.assertTrue(self.lua.eval("pin.shown"))
+        self.assertEqual(self.lua.eval("Regraded()"), 0, "nothing else made again")
+
 
 class ServiceDiscoveryTests(unittest.TestCase):
     def session(self, client="Forever"):
@@ -552,6 +574,7 @@ class AchievedTests(unittest.TestCase):
                 return id, "Explore", 10, e ~= nil, 1, 1, 1, "", 0, 0, "", false, e == "mine"
             end
             function GetAchievementCriteriaInfoByID(ach, id) return "place", 43, crit[id] == true end
+            places = {}
             cities = { Refresh = function() return false end }
             Shade = { Places = { Refresh = function() end } }
             lastGrade = nil
