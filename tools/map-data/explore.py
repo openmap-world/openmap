@@ -17,6 +17,9 @@
 #      and simplified), and where to go: the middle of the biggest stretch of that ground near the
 #      piece's own middle (the chunk deepest inside it). A piece with no chunks of its own (its areas
 #      are indoors: a cave, a building) has only a spot, its overlay's hit box's middle, and `indoor`.
+#   4. where the piece is drawn now: the achievements' overlays are on the zones' older art, while the game
+#      draws, and lists as explored, the zone's own art's. Most sit at the same place there; one that doesn't
+#      (all of Eastern Plaguelands) gets the key of its own art's overlay of the same areas, `drawn`.
 # Positions are on the zone's own map (0..1 across and down), through its UiMapAssignment, as
 # C_Map.GetWorldPosFromMapPos does.
 #
@@ -40,6 +43,7 @@ OUT = os.path.join(DATA, "Explore.lua")
 O, CHUNK = 32 * 1600 / 3, 1600 / 3 / 16             # yards from a continent's corner to its middle; a map chunk's side
 SIMPLIFY = 0.75                                     # chunks an outline may stray from the chunks' edges
 SMALL = 3                                           # chunks a loop must hold to be drawn (one or two: a stray chunk)
+NEAR = 8                                            # px a piece may sit from its place in the zone's own art (Map/Explore.lua's NEAR)
 MARGIN = 0.03                                       # how far past its zone's map a piece's ground is looked for
 
 
@@ -64,9 +68,11 @@ overlays = {r["ID"]: r for r in table("WorldMapOverlay")}
 areas = {r["ID"]: r for r in table("AreaTable")}
 for t in ("UiMap", "UiMapAssignment", "UiMapXMapArt", "UiMapArt", "UiMapArtStyleLayer", "Map"): table(t)
 world = uimap.World(cache, "-" + BUILD)
-zone_of_art = {}
+zone_of_art, arts_of_zone = {}, collections.defaultdict(list)
 for r in table("UiMapXMapArt"):
-    if r["PhaseID"] == "0": zone_of_art.setdefault(int(r["UiMapArtID"]), int(r["UiMapID"]))
+    if r["PhaseID"] == "0":
+        zone_of_art.setdefault(int(r["UiMapArtID"]), int(r["UiMapID"]))
+        arts_of_zone[int(r["UiMapID"])].append(int(r["UiMapArtID"]))
 # WoW Forever's zones have new arts (UiMapXMapArt: Dun Morogh's is 2151), but the achievements, and the
 # pieces the game draws (Reveal.lua), are on the old ones (1216), which UiMapXMapArt no longer names: an
 # old art is the zone's whose own art has overlays for most of the same areas (redrawn: not always at the
@@ -115,6 +121,25 @@ for a in sorted(achievements, key=lambda a: int(a["ID"])):
     if mapID is None: raise SystemExit("explore: %s: no zone has its art %d" % (a["Title_lang"], art))
     achs[int(a["ID"])] = {"title": a["Title_lang"], "map": mapID, "art": art, "keys": keys}
 print("explore:", len(achs), "achievements,", len(pieces), "pieces")
+
+
+# ---------------------------------------------------------------- 4. where each piece is drawn now
+def area_ids(o): return {int(o["AreaID_%d" % i]) for i in range(4)} - {0}
+
+
+def drawn(p, key):
+    """the key of the piece in its zone's own art, if it's drawn somewhere else there"""
+    if p["art"] in arts_of_zone[p["map"]]: return None
+    own = [o for o in overlays.values() if int(o["UiMapArtID"]) in arts_of_zone[p["map"]] and area_ids(o) & set(p["areas"])]
+    if not own: return None
+    x, y = map(int, key.split(":")[2:])
+    off = lambda o: max(abs(int(o["OffsetX"]) - x), abs(int(o["OffsetY"]) - y))
+    best = min(own, key=lambda o: (-len(area_ids(o) & set(p["areas"])), off(o), int(o["ID"])))
+    return key_of(best) if off(best) > NEAR else None
+
+
+for (art, key), p in pieces.items(): p["drawn"] = drawn(p, key)
+print("explore: %d pieces drawn somewhere else in their zone's own art" % sum(1 for p in pieces.values() if p["drawn"]))
 
 
 # ---------------------------------------------------------------- 2. the game's terrain
@@ -308,17 +333,19 @@ for (art, key), p in sorted(pieces.items()):
         rec["at"] = (mu, mv)
         rec["indoor"] = True
         indoor += 1
+    rec["drawn"] = p["drawn"]
     out_pieces[art][key] = rec
 
 with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     f.write("-- Places to explore, for the map's \"Show places to explore\" (Map/Explore.lua): the game's \"Explore <zone>\"\n"
             "-- achievements, each an explored-area piece of its zone's map (Reveal.lua's \"w:h:x:y\").\n"
             "--   achievements[id] = { uiMapID, art }   (its name: the game's, GetAchievementInfo)\n"
-            "--   pieces[art][\"w:h:x:y\"] = { achievement, { areaID, ... }, x, y, outline, indoor = true }\n"
+            "--   pieces[art][\"w:h:x:y\"] = { achievement, { areaID, ... }, x, y, outline, indoor = true, drawn = \"w:h:x:y\" }\n"
             "--     x, y: where to go to explore it, on its zone's map (0..1): the middle of the ground that explores it\n"
             "--     outline: that ground's edges, loops split by spaces; each point two pairs of characters (A-Za-z0-9+/,\n"
             "--     base 64, high then low): n / 4095 * 1.25 - 0.125 across, then down. indoor: none of its ground is\n"
-            "--     outdoors (a cave, a building): x, y is its piece's middle, and there's no outline\n"
+            "--     outdoors (a cave, a building): x, y is its piece's middle, and there's no outline. drawn: the piece in\n"
+            "--     the zone's own art, what the game lists as explored, where that's somewhere else (Eastern Plaguelands)\n"
             "-- Generated by tools/map-data/explore.py from the game's tables and terrain (build %s); regenerate rather than edit.\n\n" % BUILD)
     f.write("local _, ns = ...\n\nns.MapExplore = {\n\tachievements = {\n")
     for aid in sorted(achs):
@@ -328,9 +355,10 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     for art in sorted(out_pieces):
         f.write("\t\t[%d] = {\n" % art)
         for key, r in sorted(out_pieces[art].items()):
-            f.write("\t\t\t[%s] = { %d, { %s }, %.4f, %.4f%s%s },   -- %s\n" % (
+            f.write("\t\t\t[%s] = { %d, { %s }, %.4f, %.4f%s%s%s },   -- %s\n" % (
                 lua_str(key), r["ach"], ", ".join(str(a) for a in r["areas"]), r["at"][0], r["at"][1],
-                (", " + lua_str(r["outline"])) if r.get("outline") else "", ", indoor = true" if r.get("indoor") else "", r["name"]))
+                (", " + lua_str(r["outline"])) if r.get("outline") else "", ", indoor = true" if r.get("indoor") else "",
+                (", drawn = " + lua_str(r["drawn"])) if r["drawn"] else "", r["name"]))
         f.write("\t\t},\n")
     f.write("\t},\n}\n")
 print("explore: %d pieces outlined, %d indoor only; %s, %d bytes" % (outlined, indoor, os.path.relpath(OUT, clients.REPO), os.path.getsize(OUT)))

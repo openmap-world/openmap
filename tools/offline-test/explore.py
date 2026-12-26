@@ -13,6 +13,7 @@ ADDON = Path(__file__).resolve().parents[2] / "OpenMap"
 DATA = ADDON / "Data" / "Forever"
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 ELWYNN, ELWYNN_ART = 1429, 1228
+PLAGUELANDS, PLAGUELANDS_ART = 1423, 1213
 
 
 def load_data(lua):
@@ -75,6 +76,24 @@ class DataTests(unittest.TestCase):
                         n = B64.index(loop[i]) * 64 + B64.index(loop[i + 1])
                         self.assertTrue(-0.05 <= n / 4095 * 1.25 - 0.125 <= 1.05)
         self.assertGreater(outlined, 500)
+
+    def test_a_piece_drawn_somewhere_else_is_one_place_of_its_own(self):
+        # (drawn: its key in the zone's own art, off its old place, and no other piece's place near it: near by
+        # 8 px, Map/Explore.lua's NEAR, another explored would count for it)
+        place = lambda key: tuple(int(n) for n in key.split(":")[2:])
+        near = lambda a, b: abs(a[0] - b[0]) <= 8 and abs(a[1] - b[1]) <= 8
+        moved = {}
+        for art, pieces in items(self.explore.pieces):
+            now = {key: p.drawn or key for key, p in items(pieces)}
+            for key, p in items(pieces):
+                if not p.drawn: continue
+                moved[art] = moved.get(art, 0) + 1
+                self.assertFalse(near(place(key), place(p.drawn)), "%d %s" % (art, key))
+                for other, at in now.items():
+                    if other != key: self.assertFalse(near(place(p.drawn), place(at)), "%d %s, %s" % (art, key, other))
+        self.assertEqual(sum(moved.values()), 26)
+        self.assertEqual(moved[PLAGUELANDS_ART], 22)
+        self.assertEqual(moved[1205], 2)                            # (Alterac's: Dalaran, Lordamere Internment Camp)
 
     def test_small(self):
         self.assertLess((DATA / "Explore.lua").stat().st_size, 200 * 1024)
@@ -285,6 +304,41 @@ class ModuleTests(unittest.TestCase):
         self.lua.execute("mapShown = true WorldMapFrame.onShow()")
         self.view(8)
         self.assertEqual(len(items(self.made["explore%d" % ELWYNN].pins)), self.pieces - 1)
+
+    def plaguelands(self, *listed):
+        """Eastern Plaguelands' places still to explore, by area, once the game lists `listed` ("w:h:x:y", its own art's)"""
+        self.lua.execute("""
+            C_MapExplorationInfo.GetExploredMapTextures = function(mapID)
+                local out = {}
+                for _, key in ipairs(mapID == 1423 and listed or {}) do
+                    local w, h, x, y = key:match("^(%d+):(%d+):(%d+):(%d+)$")
+                    out[#out + 1] = { textureWidth = tonumber(w), textureHeight = tonumber(h), offsetX = tonumber(x), offsetY = tonumber(y) }
+                end
+                return out
+            end
+        """)
+        self.lua.globals().listed = self.lua.table(*listed)
+        self.mod.db.explore = True
+        self.lua.eval("View")(0.15, 0.15, 0.02, 0.02, 8)
+        self.mod.RefreshExplore()
+        return {pin.area for _, pin in items(self.made["explore%d" % PLAGUELANDS].pins)}
+
+    def test_a_zone_redrawn_its_places_where_the_game_draws_them(self):
+        # (Eastern Plaguelands: every piece somewhere else in the zone's own art, and the ground says
+        # nothing here: explored, they kept their outlines and pins, #794 #801 #832 #835 #836 #843 #844)
+        # (the keys the game's own, WorldMapOverlay's of art 2134: The Noxious Glade, Northdale, Zul'Mashar)
+        self.assertEqual(len(self.plaguelands()), 22)
+        left = self.plaguelands("393:349:609:0", "227:234:544:62", "309:172:485:0")
+        self.assertEqual(len(left), 19)
+        self.assertFalse(left & {2270, 2272, 2273})
+        pieces = items(self.lua.eval("ns.MapExplore.pieces[%d]" % PLAGUELANDS_ART))
+        self.assertEqual(self.plaguelands(*[p.drawn for _, p in pieces]), set())
+
+    def test_another_place_drawn_where_one_was_isnt_it(self):
+        # (Tyr's Hand, 2266, is drawn 5 px from where Corin's Crossing, 2264, was: explored, it counted for it)
+        left = self.plaguelands("286:289:542:366")
+        self.assertNotIn(2266, left)
+        self.assertIn(2264, left)
 
     def earned(self, mine):
         # (Elwynn's Explore achievement, 776, done: by this character, or by another of the account's)
