@@ -4,7 +4,7 @@ Everything in OpenMap is first checked out of game with the preview renderer
 (`tools/map-preview`), but some things only the game can show. Run through this before
 a release, and after any change to `Map/Stitch.lua`, `Map/Close.lua` or the textures.
 
-**Setup.** Link the `OpenMap` folder into `_classic_beta_\Interface\AddOns` (see the
+**Setup.** Link the `OpenMap` folder into `_forever_\Interface\AddOns` (see the
 README), turn off other world map addons, and **restart the game** (new or changed
 textures aren't picked up by `/reload`). Turn on Lua errors: `/console scriptErrors 1`.
 

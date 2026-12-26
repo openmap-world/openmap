@@ -62,7 +62,7 @@ This is a first release, so expect rough edges. If something looks wrong, let me
 Link the `OpenMap` folder into the game's AddOns folder. In PowerShell (as admin or with developer mode on), from the repo root:
 
 ```powershell
-New-Item -ItemType SymbolicLink -Path "C:\Program Files (x86)\World of Warcraft\_classic_beta_\Interface\AddOns\OpenMap" -Target "$PWD\OpenMap"
+New-Item -ItemType SymbolicLink -Path "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\OpenMap" -Target "$PWD\OpenMap"
 ```
 
 Restart the game after adding new texture files; `/reload` is enough for Lua changes.

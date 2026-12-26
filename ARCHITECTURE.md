@@ -1,6 +1,6 @@
 # OpenMap architecture
 
-OpenMap targets **World of Warcraft: Forever** (`_classic_beta_`, `## Interface: 16001`):
+OpenMap targets **World of Warcraft: Forever** (`_forever_`, `## Interface: 16001`):
 classic content on the retail 12.x engine. Its world map is the classic-era MapCanvas
 map (`WorldMapFrame`, data providers, a pin frame-level manager); the reference source is
 the `forever` branch of [Gethe/wow-ui-source](https://github.com/Gethe/wow-ui-source)
