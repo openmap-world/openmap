@@ -151,6 +151,8 @@ local SKILL_PROF = {
 	[185] = "cooking", [186] = "mining", [197] = "tailoring", [202] = "engineering", [333] = "enchanting",
 	[356] = "fishing", [393] = "skinning",
 }
+-- pet trainers in both factions' cities and starting zones: their subname is "Pet Trainer" in the client's language
+local PET_TRAINERS = { 543, 2879, 3306, 3622, 4320, 10086, 10090 }
 -- (after the English words, the professions' names in the client's language, as the game gives them: a
 -- subname Questie translated, for a trainer its lists leave out or without its lists. From mMobiusStrip's #674)
 local localWords
@@ -433,10 +435,11 @@ local function Build(kinds, done)
 	-- (what's asked of every NPC, once: the rank only when rare mobs are wanted; a trainer's kind
 	-- from its subname once per NPC, not once per trainer kind)
 	local needRank = false
-	local needProf = false
+	local needProf, needPet = false, false
 	for _, k in ipairs(kinds) do
 		if k.rare then needRank = true end
 		if k.prof or k.profession then needProf = true end
+		if k.pet or k.class or k.profession then needPet = true end
 	end
 	-- a profession trainer's profession from Questie's lists of them, by skill: its subname is in the
 	-- client's language where Questie translates it, and every Korean trainer was an "other" one (#661).
@@ -456,9 +459,17 @@ local function Build(kinds, done)
 			if not next(trainedBy) and folk.townsfolk == nil and tries < 10 then return done(false) end
 		end
 	end
+	-- a pet trainer's subname where Questie translates it, read off a few known ones: the game has no name for
+	-- them to ask for, and in other languages they were "other" trainers (or a class's, named after hunters)
+	local petTitles = {}
+	for _, id in ipairs(needPet and PET_TRAINERS or {}) do
+		local ok, sub = pcall(QDB.QueryNPCSingle, id, "subName")
+		if ok and type(sub) == "string" and sub ~= "" then petTitles[sub:lower()] = true end
+	end
 	local function TrainerOf(id)
 		if trainedBy[id] then return "prof", trainedBy[id] end
 		local sub = (QDB.QueryNPCSingle(id, "subName") or ""):lower()
+		if petTitles[sub] then return "pet" end
 		for _, c in ipairs(classNames) do
 			if sub:find(c[1], 1, true) then return "class", c[2] end
 		end

@@ -486,6 +486,34 @@ class ServiceDiscoveryTests(unittest.TestCase):
             assert(#ERRORS == 0, ERRORS[1])
         """)
 
+    def test_pet_trainers_in_the_clients_language(self):
+        # (only "pet trainer" in English was looked for: translated by Questie, they were "other" trainers, or a
+        # hunter's where the words name hunters. The title is read off known ones, 543 here)
+        self.session().execute(r"""
+            local npc = provider.db.NPCPointers
+            local function Trainer(name, sub, x)
+                return { name = name, subName = sub, npcFlags = 4, friendlyToFaction = "A", spawns = { [12] = { { x, 50 } } } }
+            end
+            npc[543] = Trainer("Known", "야수 조련사", 26)
+            npc[90001] = Trainer("Another", "야수 조련사", 28)
+            npc[90002] = Trainer("English", "Pet Trainer", 32)
+            Start()
+            local mod = Mod()
+            mod.db.townsfolk.petTrainer, mod.db.townsfolk.profTrainer = true, true
+            mod:RefreshTownsfolk() RunTimers(0)
+            local names = {}
+            for _, key in ipairs({ "petTrainer", "profTrainer" }) do
+                names[key] = {}
+                for _, pin in ipairs(sets["tf_" .. key].pins) do names[key][pin.data.name] = true end
+            end
+            for _, n in ipairs({ "Known", "Another", "English" }) do
+                assert(names.petTrainer[n], n .. " is a pet trainer")
+                assert(not names.profTrainer[n], n .. " isn't an other trainer")
+            end
+            assert(names.profTrainer["Korean other"] and not names.petTrainer["Korean other"])
+            assert(#ERRORS == 0, ERRORS[1])
+        """)
+
     def test_a_city_with_no_exploration_of_its_own_asks_its_zone(self):
         # (Undercity: the game answers nil at every point of its map, and its trainers all stayed hidden)
         self.session().execute("""
