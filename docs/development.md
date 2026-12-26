@@ -6,7 +6,7 @@ AI coding agents: read [AGENTS.md](../AGENTS.md) too.
 
 ## Set up
 
-- **The game**: WoW Forever (`_classic_beta_`, `## Interface: 16001`). Link the addon in
+- **The game**: WoW Forever (`_forever_`, `## Interface: 16001`). Link the addon in
   (see the [README](../README.md#install-development)), turn on Lua errors
   (`/console scriptErrors 1`) and turn off other world map addons.
 - **Python 3.12+** for the tools and tests:

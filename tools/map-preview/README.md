@@ -8,7 +8,7 @@ Needs Python with Pillow, numpy and scipy, and the Forever build's map tables
 (`UiMap`, `UiMapAssignment`, `UiMapArt`, `UiMapArtTile`, `UiMapXMapArt` as CSV
 from wago.tools for build 1.60.1.70245) in one folder. Textures are downloaded by
 file ID into the cache folder on first use (about 1,600 files). With the game installed, set
-`OPENMAP_WOW` to its folder (the one holding `Data` and `_classic_beta_`) and they're read from
+`OPENMAP_WOW` to its folder (the one holding `Data` and `_forever_`) and they're read from
 the install instead (`tools/casc`), with wago.tools only for anything it doesn't have.
 
 ```bash
