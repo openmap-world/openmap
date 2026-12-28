@@ -6,7 +6,7 @@
 
 - **The controller's map shows what you've just explored** (#810): with the Gamepad UI and "OpenMap's map with
   the Gamepad UI" on, land you explored stayed unexplored on the map until a /reload. It now clears as you
-  explore with the map open, or the next time you open it.
+  explore with the map open, or the next time you open it, and so do the marks of "Show places to explore".
 
 ## v0.8.19.2 (2026-12-16)
 
