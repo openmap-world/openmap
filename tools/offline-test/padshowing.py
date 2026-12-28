@@ -205,6 +205,77 @@ class PadShowingTests(unittest.TestCase):
         self.assertFalse(self.ev("OM.Showing()"))
         self.assertEqual(self.told(), ["pad", "false"])
 
+    def test_explored_land_is_read_again_on_screen_and_at_the_next_showing(self):
+        # (WorldMap.lua's Setup, which reads it again for the usual map, doesn't run with the controller view, #810)
+        self.lua.execute("""
+            read = 0
+            function S.RefreshExplored() read = read + 1 end
+            Open()
+            assert(events.MAP_EXPLORATION_UPDATED, "the controller view listens for exploring")
+            events.MAP_EXPLORATION_UPDATED()
+            assert(read == 1, "on screen: at once")
+            WorldMapFrame:Hide()
+            events.ZONE_CHANGED()
+            events.ZONE_CHANGED_NEW_AREA()
+            assert(read == 1, "away: not while the map is closed")
+            WorldMapFrame:Show()
+            Tick()
+            assert(read == 2, "away: once, as it next shows")
+            WorldMapFrame:Hide()
+            WorldMapFrame:Show()
+            Tick()
+            assert(read == 2, "nothing explored since: not again")
+        """)
+
+    def explore(self):
+        """Map/Explore.lua with it, one zone with one place left to explore, "Show places to explore" on"""
+        self.lua.execute("""
+            mod.defaults, mod.db.explore = {}, true
+            S.viewHooks, S.exploredHooks = {}, {}
+            function S.SetView(...) for _, fn in ipairs(S.viewHooks) do fn(...) end return true end
+            function S.RefreshExplored() end       -- (no piece of the art changed)
+            C_Timer.After = function(_, fn) fn() end
+            C_MapExplorationInfo = { GetExploredMapTextures = function() return found end }
+            GetAchievementInfo = function(id) return id, "Explore", 10, earned end
+            strsplit = function(_, s) return s:match("^(%d+):(%d+):(%d+):(%d+)$") end
+            local list = {}
+            ns.RegisterEvent = function(_, event, fn)
+                list[event] = list[event] or {}
+                table.insert(list[event], fn)
+                events[event] = function() for _, f in ipairs(list[event]) do f() end end
+            end
+            local sets = {}
+            local PinSet, AddPin = S.PinSet, S.AddPin
+            function S.PinSet(key, ...) sets[key] = sets[key] or PinSet(key, ...) return sets[key] end
+            function S.AddPin(...)
+                local pin = AddPin(...)
+                pin.omCount = setmetatable({}, NOOP)
+                return pin
+            end
+            function Left() return sets.exploreCount and #sets.exploreCount.pins end
+            ns.MapExplore = { achievements = { [776] = { 1429, 1228 } },
+                pieces = { [1228] = { ["100:100:10:10"] = { 776, { 9 }, 0.5, 0.5, "" } } } }
+        """)
+        self.lua.execute("local f = assert(loadstring(...)) f('OpenMap', ns)",
+                         (ROOT / "Map/Explore.lua").read_text(encoding="utf-8"))
+
+    def test_places_to_explore_go_as_they_re_explored_though_no_piece_of_the_art_changes(self):
+        # (WorldMap.lua's Setup, which hands Explore.lua the map, doesn't run with the controller view, #810)
+        for how, event in (("earned = true", "ACHIEVEMENT_EARNED"),
+                           ("found = { { textureWidth = 90, textureHeight = 90, offsetX = 11, offsetY = 10 } }", "ZONE_CHANGED")):
+            for closed in (False, True):
+                with self.subTest(event=event, closed=closed):
+                    self.setUp()
+                    self.explore()
+                    self.lua.execute("Open()")
+                    self.assertEqual(self.ev("Left()"), 1)
+                    if closed:
+                        self.lua.execute("WorldMapFrame:Hide()")
+                    self.lua.execute(how + " events." + event + "()")
+                    if closed:
+                        self.lua.execute("WorldMapFrame:Show() Tick()")
+                    self.assertEqual(self.ev("Left()"), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
