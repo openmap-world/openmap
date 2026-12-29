@@ -63,6 +63,11 @@ mod.DungeonMapsOn = MapsOn
 -- (opening or docking into it would be OpenMap's doing too)
 local function PadView() return mod.PadViewOn and mod.PadViewOn() or false end
 
+local function QuestLogSuppressed(log)
+	-- Read the log's own alpha so a fade on the whole map doesn't move the pane.
+	return log and Safe.Call(log.GetAlpha, log) == 0 or false
+end
+
 local function Places() return ns.MapPlaces or {} end
 
 -- an entrance's place on Azeroth's map (normalized): from world yards on its continent, or a spot on
@@ -513,6 +518,8 @@ local function BuildView()
 	-- With the quest log open it's in the log, a tab beside the log's own (Dock)
 	local side = CreateFrame("Frame", nil, view)
 	view.side = side
+	-- The view clips its children. Give the dock its own host beside the view.
+	view.sideDock = CreateFrame("Frame", nil, map)
 	side:SetWidth(SIDE_W)
 	side:EnableMouse(true)
 	side:EnableMouseWheel(true)
@@ -617,6 +624,12 @@ local function BuildView()
 		b:SetScript("OnClick", function(self)
 			if PadView() then return end
 			local log = map.QuestLog
+			if QuestLogSuppressed(log) then
+				view.dockTab = view.dockTab == "dungeon" and "quests" or "dungeon"
+				Sound("IG_CHARACTER_INFO_TAB")
+				Dock()
+				return
+			end
 			if log and log:IsVisible() then
 				if view.dockTab == self.key then return end
 				view.dockTab = self.key
@@ -1125,8 +1138,8 @@ local function Lift(f, level)
 	for _, child in ipairs({ f:GetChildren() }) do Lift(child, level + (child.levelOver or 1)) end
 end
 
--- the side panel's place: in the quest log while it's open (its own tab beside the log's, picked as
--- the dungeon's map opens), else put away with it. Never Blizzard's log's own state: only frames of ours
+-- Blizzard's quest log supplies the dock's bounds. If another addon makes the log
+-- transparent, the Dungeon tab instead toggles the pane beside the map picture.
 local DockNow
 local railKnew                  -- whether OpenMap's tabs last made room for these
 Dock = function()
@@ -1140,49 +1153,55 @@ Dock = function()
 end
 function mod.DungeonTabsShown() return view and view.sideTabs and view.sideTabs:IsShown() or false end
 
+-- The quest log's scrolling rows can draw over a sibling even at a lower level.
+-- Keep the dock above their strata and below tooltips.
+local dockStrata = {
+	BACKGROUND = "LOW", LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG",
+	DIALOG = "FULLSCREEN", FULLSCREEN = "FULLSCREEN_DIALOG", FULLSCREEN_DIALOG = "FULLSCREEN_DIALOG",
+}
+
 DockNow = function()
 	if not view then return end
 	local side, tabs = view.side, view.sideTabs
-	if view.leaving then                        -- (going: out of the log at once, not after the view's shrunk)
+	local pad = PadView()
+	if view.leaving then
 		tabs:Hide()
-		if side:GetParent() ~= view then side:Hide() end
+		if not pad then side:Hide() end
 		return
 	end
-	local log = map.QuestLog
-	local open = not PadView() and view:IsShown() and log and log:IsVisible() and true or false
+	local log, shown = map.QuestLog, view:IsShown()
+	local suppressed = QuestLogSuppressed(log)
+	view.questLogSuppressed = suppressed
+	local open = not pad and shown and log and log:IsVisible() and not suppressed
+	local inline = shown and (pad or (suppressed and view.dockTab == "dungeon"))
+	local parent = open and view.sideDock or view
+	if side:GetParent() ~= parent then side:SetParent(parent) end
+	local strata = open and (dockStrata[Safe.Call(log.GetFrameStrata, log)] or "DIALOG") or view:GetFrameStrata()
+	if side:GetFrameStrata() ~= strata then side:SetFrameStrata(strata) end
 	side:ClearAllPoints()
-	view.port:SetPoint("BOTTOMRIGHT", 0, 0)
+	view.port:SetPoint("BOTTOMRIGHT", inline and -SIDE_W or 0, 0)
 	if open then
 		local anchor = log.ContentsAnchor or log
-		side:SetParent(log)
 		side:SetPoint("TOPLEFT", anchor, "TOPLEFT")
 		side:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT")
-		Lift(side, math.min(log:GetFrameLevel() + 600, 9700))   -- (over all of the log: its frames go to 100, its buttons a little past)
+		Lift(side, math.min(log:GetFrameLevel() + 600, 9700))
 		side:SetShown(view.dockTab ~= "quests")
 	else
-		-- (the log put away: the panel with it, the dungeon's map the whole view)
-		side:SetParent(view)
 		side:SetPoint("TOPRIGHT", 0, -HEAD_H)
 		side:SetPoint("BOTTOMRIGHT")
 		side:SetWidth(SIDE_W)
-		if PadView() and view:IsShown() then
-			-- (the controller view: never in the quest log, so beside the picture, in the view itself)
-			view.port:SetPoint("BOTTOMRIGHT", -SIDE_W, 0)
-			Lift(side, view:GetFrameLevel() + 15)
-			side:Show()
-			LayoutView()
-		else
-			side:Hide()
-		end
+		if inline then Lift(side, view:GetFrameLevel() + 15) end
+		side:SetShown(inline)
+		if inline then LayoutView() end
 	end
-	if not view:IsShown() then tabs:Hide() return end
-	PlaceTabs(open)
+	if not shown then tabs:Hide() return end
+	PlaceTabs(open, suppressed)
 end
 
 -- the tabs, low down inside the map's right edge (the quest log's left while it's open), turned to sit
 -- flat to it; past the end of OpenMap's own tabs when they're on that edge too (Panel.lua). Shown with
 -- the log put away too: one brings it back, at that tab
-PlaceTabs = function(open)
+PlaceTabs = function(open, suppressed)
 	local tabs, log = view.sideTabs, map.QuestLog
 	if PadView() then tabs:Hide() return end
 	if mod.PlaceDungeonTabsFrame then mod.PlaceDungeonTabsFrame(tabs)
@@ -1192,14 +1211,16 @@ PlaceTabs = function(open)
 	end
 	-- (over the view: it's the map's whole view)
 	tabs:SetFrameLevel(math.min(math.max(log and log:GetFrameLevel() + 610 or 0, view:GetFrameLevel() + 40), 9900))
-	FaceTabs("right", open)
+	tabs.list[1]:SetShown(not suppressed)
+	FaceTabs("right", open or suppressed)
 	tabs:Show()
 end
 -- (OpenMap's tabs grew or moved: these go with them)
 function mod.PlaceDungeonTabs()
 	if view and view:IsShown() and not view.leaving then
 		local log = map.QuestLog
-		PlaceTabs(log and log:IsVisible() and true or false)
+		local suppressed = QuestLogSuppressed(log)
+		PlaceTabs(log and log:IsVisible() and not suppressed, suppressed)
 	end
 end
 
@@ -2739,6 +2760,11 @@ function mod:SetupDungeons(worldMap)
 	if map.QuestLog then
 		map.QuestLog:HookScript("OnShow", function() Redock(true) end)
 		map.QuestLog:HookScript("OnHide", function() Redock(false) end)
+		hooksecurefunc(map.QuestLog, "SetAlpha", function(log)
+			if view and view:IsShown() and view.questLogSuppressed ~= QuestLogSuppressed(log) then
+				C_Timer.After(0, function() Redock(false) end)
+			end
+		end)
 	end
 	for _, method in ipairs({ "Maximize", "Minimize" }) do
 		if map[method] then hooksecurefunc(map, method, function() C_Timer.After(0, function() Redock(false) end) end) end
