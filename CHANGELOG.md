@@ -1,5 +1,13 @@
 # OpenMap changelog
 
+## Unreleased
+
+### Fixed
+
+- **The dungeon pane stays visible when the embedded quest log is hidden** (#821).
+  The Dungeon tab opens the pane beside the map in that layout. With the quest
+  log visible, the pane still docks over it and the Quests tab brings the list back.
+
 ## v0.8.19.2 (2026-12-16)
 
 ### Fixed
