@@ -9,7 +9,7 @@
 --     lifted above the stitched art (they're made at a fixed low frame level on the canvas, under it);
 --     so are Azeroth Tripview's live ships and docks, should the art reach their levels, Books on
 --     Map Forever's book icons (made under it each time it draws them), Forever City Labels' service
---     pins (fixed low levels) and RareScanner's rare icons;
+--     pins (fixed low levels), RareScanner's rare icons and CraftedSkinning's skinning icons;
 --     in combat they wait (a frame level change on the map is restricted then: PR #22, Ironship's)
 --     and are lifted as it ends
 --   * their view changes (zoom remembered per map, keep centred, a jump into a cave) and their
@@ -139,6 +139,36 @@ local function QueueFCL()
 	end
 end
 
+-- CraftedSkinning's icons: buttons on the canvas (each with its .icon, .ring and .mob or .zone), set
+-- to the canvas's level + 2000 (under the stitched art) on every redraw, some from its own timer a
+-- moment after a zoom, so no map hook of ours runs late enough: each one's SetFrameLevel is hooked as
+-- it's first seen. Icons made with no map change (a material search) are found at the next one
+local csPins = setmetatable({}, { __mode = "k" })
+local csLoaded                -- (SetupCompat)
+local function LiftCSPin(pin)
+	local top = S.artTop
+	if not top or not Stitched() or InCombatLockdown() then return end
+	if pin:GetFrameLevel() <= top then pin:SetFrameLevel(top + 2) end   -- (above top: our own call ends here)
+end
+local csQueued
+local function RunCS()
+	csQueued = nil
+	if not Stitched() then return end
+	for _, f in ipairs({ map:GetCanvas():GetChildren() }) do
+		if not csPins[f] and f.icon and f.ring and (f.mob or f.zone) then
+			csPins[f] = true
+			hooksecurefunc(f, "SetFrameLevel", LiftCSPin)
+		end
+	end
+	for f in pairs(csPins) do LiftCSPin(f) end
+end
+local function QueueCS()
+	if not csQueued then
+		csQueued = true
+		C_Timer.After(0, RunCS)
+	end
+end
+
 local function HoldAll()
 	if not Stitched() then return end
 	for name, reshow in pairs(FRAMES) do
@@ -167,6 +197,7 @@ function mod.OnStitchedChanged(on)
 	if on then HoldAll() else Release() end
 	if on and booksLoaded then QueueBooks(true) end   -- (stitched with the window open: no map change of its own)
 	if on and fclLoaded then QueueFCL() end
+	if on and csLoaded then QueueCS() end
 	if mod.DrawQuestiePaths then mod.DrawQuestiePaths() end   -- (Questie's mob paths: ours while stitched, Extras.lua)
 end
 
@@ -224,6 +255,7 @@ function mod:SetupCompat(worldMap)
 		if not Stitched() then return end
 		HoldAll()
 		if booksLoaded then QueueBooks(true) end
+		if csLoaded then QueueCS() end
 	end)
 	C_Timer.After(3, Warn)
 	-- (Books on Map Forever redraws its icons from these: lifted once it has)
@@ -241,5 +273,13 @@ function mod:SetupCompat(worldMap)
 		hooksecurefunc(map, "OnMapChanged", function() QueueFCL() end)
 		map:HookScript("OnShow", function() QueueFCL() end)
 		QueueFCL()
+	end
+	-- (CraftedSkinning draws from these; its options redraw through the global)
+	if loaded and loaded("CraftedSkinning") then
+		csLoaded = true
+		hooksecurefunc(map, "OnMapChanged", function() QueueCS() end)
+		map:HookScript("OnShow", function() QueueCS() end)
+		if CraftedSkinning_RefreshMapPins then hooksecurefunc("CraftedSkinning_RefreshMapPins", QueueCS) end
+		QueueCS()
 	end
 end

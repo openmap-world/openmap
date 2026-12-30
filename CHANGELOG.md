@@ -1,5 +1,12 @@
 # OpenMap changelog
 
+## Unreleased
+
+### Fixed
+
+- **CraftedSkinning's icons vanished as the map opened**: they showed for a moment, then the stitched map
+  covered them. They now stay above it.
+
 ## v0.8.19.2 (2026-12-16)
 
 ### Fixed
