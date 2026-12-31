@@ -161,6 +161,13 @@ def folder_floor(fid):
 # the tables' six floors hold only Lower Blackrock Spire's bosses (retail's journal).
 EXTRA = {229: [("blackrockspire", "blackrockspire", "7", "Upper Blackrock Spire")]}
 
+# Instances whose UiMaps' art is of a later building than WoW Forever's, and the folder with the
+# original's: [mapID] = (folder, file prefix, {floor: its name, where the tables' is the later one's}).
+# Scholomance: Mists of Pandaria rebuilt it. The tables' "ScholomanceOLD" UiMaps (306 to 309) lay out
+# the original (WMO 455528, the one Forever's map 289 places) but name the rebuilt one's tiles; the
+# original's are in the install too, a floor per UiMap floor. Names: the map's own lettering.
+ORIGINAL = {289: ("scholomanceold", "scholomanceold", {3: "The Headmaster's Study", 4: "Barov Family Vault"})}
+
 # ------------------------------------------------------------------ per instance, its floors
 out = {}                        # key -> [floor]
 report = []
@@ -181,7 +188,13 @@ for mid, name in instances:
             continue
         fids = [t[(r, c)] for r in range(3) for c in range(4)]
         g = group.get(u)
-        floors.append({"ui": int(u), "fids": fids, "name": g["Name_lang"] if g else None,
+        fname = g["Name_lang"] if g else None
+        if mid in ORIGINAL and g:
+            folder, prefix, renamed = ORIGINAL[mid]
+            old = by_folder[folder][(prefix, g["FloorIndex"])]
+            fids = [old[n] for n in range(1, 13)]
+            fname = renamed.get(int(g["FloorIndex"]), fname)
+        floors.append({"ui": int(u), "fids": fids, "name": fname,
                        "order": (int(g["FloorIndex"]) if g else 99, int(u)), "wings": wings_on.get(u, set())})
         t = parse(path_of.get(fids[0], ""))
         if t: used_floors.add(t[:3])

@@ -2229,6 +2229,7 @@ PlacePins = function(pw, ph)
 	view.bossPins = view.bossPins or {}
 	local n = 0
 	local inst = view.inst
+	local at = {}                                 -- (where the pins stand: one that would cover another goes beside it)
 	if inst and mod.db.dungeonBosses and view.floors and not (view.floors[view.floor] or {}).blank then
 		local placing = view.placer
 		for i, name in ipairs(BossNames(inst)) do
@@ -2241,7 +2242,13 @@ PlacePins = function(pw, ph)
 				BossPinIcon(pin, view.bossPortraits[name] or false)
 				pin.num:SetText(i)
 				pin:ClearAllPoints()
-				pin:SetPoint("CENTER", view.page, "TOPLEFT", p[2] * pw, -p[3] * ph)
+				local x, y = p[2] * pw, p[3] * ph
+				local step = (PIN_SIZE + 4) * (p[2] > 0.6 and -1 or 1)      -- (near the right edge: to the left)
+				for _, o in ipairs(at) do
+					if math.abs(x - o[1]) < PIN_SIZE / 2 and math.abs(y - o[2]) < PIN_SIZE / 2 then x = o[1] + step end
+				end
+				at[#at + 1] = { x, y }
+				pin:SetPoint("CENTER", view.page, "TOPLEFT", x, -y)
 				pin:EnableMouse(not placing)
 				-- (placing: the one just placed lit, the others dimmed)
 				pin:SetAlpha(placing and (placing.last == name and 1 or 0.6) or 1)

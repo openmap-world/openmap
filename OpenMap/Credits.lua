@@ -45,6 +45,7 @@ ns.Credits = {
 		{ "LvcidLabs", L["follow mode, a right-click for other addons' buttons, and keys in gold in the tooltips"] },
 		{ "binbuf", L["Terrain view"] },
 		{ "t4styy", L["a quicker first opening of the map after a login"] },
+		{ "ZariasKobold", L["more bosses on the dungeon maps, and the original Scholomance's map"] },
 		{ "mMobiusStrip" },
 		{ "nanopink" },
 		{ "auslander404" },

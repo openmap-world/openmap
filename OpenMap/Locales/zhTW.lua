@@ -620,6 +620,7 @@ L["gold-bordered dots for your party and raid"] = "隊伍與團隊成員的金�
 L["how the map reopens, and middle-click to center on you"] = "地圖重新開啟的方式，以及點擊滑鼠中鍵以你為中心"
 L["in your log"] = "在任務日誌中"
 L["map brightness"] = "地圖亮度"
+L["more bosses on the dungeon maps, and the original Scholomance's map"] = "地城地圖上的更多首領，以及原版通靈學院的地圖"
 L["needs flight masters you haven't learned"] = "需經過你尚未發現的飛行管理員"
 L["none to speak of"] = "微不足道"
 L["off"] = "關閉"

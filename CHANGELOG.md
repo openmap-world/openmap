@@ -1,5 +1,30 @@
 # OpenMap changelog
 
+## Unreleased
+
+### Fixed
+
+- **More bosses on the dungeon maps** (#882, reported by EdanJS): the game's later journals, where most places
+  come from, have some bosses under another name, so they were left off. Now on their maps: Malor the Zealous,
+  Cannon Master Willey, Archivist Galford and Baron Rivendare (Stratholme), Nekrum Gutchewer and Shadowpriest
+  Sezz'ziz (Zul'Farrak), the four green drakes (Sunken Temple) and the Twin Emperors (Ahn'Qiraj Temple). Bosses
+  met at the same place stand side by side.
+- **Bosses on four of WoW Forever's own dungeon maps** (#882): the Hall of Thanes, the Excavation Site: Wetlands,
+  the City of Dalaran (all but the Mana Wraith) and the Ruins of Lordaeron, each in the middle of where Wowhead's
+  players have seen it.
+- **20 more bosses on the older dungeons' maps** (#882), at AtlasLoot Revival's places for them: Rethilgore and
+  Razorclaw (Shadowfang Keep), Targorr, Hamhock and Bazil Thredd (Stockade), Miner Johnson
+  (Deadmines), Weaver, Hazzas and Morphaz (Sunken Temple), Thalnos, Loksey, Doan, Herod and Fairbanks (Scarlet
+  Monastery), Rend Blackhand, The Beast and Drakkisath (Upper Blackrock Spire), Princess Moira (Blackrock Depths),
+  Skul (Stratholme) and Tsu'zee (Dire Maul).
+- **19 more bosses in dungeons** (#882), all but one at Instance Journal's places for them: all four in Ragefire
+  Chasm, Odo, Fenrus, Nandos and Arugal (Shadowfang Keep), Kam Deepfury and Dextren Ward (Stockade), Lorgus Jett
+  and Baron Aquanis (Blackfathom Deeps), Vishas and Whitemane (Scarlet Monastery), Atal'alarion and Dreamscythe
+  (Sunken Temple), the Crimson Hammersmith and Stonespine (Stratholme), and Lord Hel'nurath (Dire Maul, from
+  AtlasLoot Revival).
+- **Scholomance's map was of another building** (#882): the one Blizzard rebuilt years later. It's now Blizzard's
+  map of the original, the one in WoW Forever, with ten of its bosses where that map has their skulls.
+
 ## v0.8.19.2 (2026-12-16)
 
 ### Fixed

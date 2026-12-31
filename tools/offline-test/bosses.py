@@ -44,7 +44,31 @@ class Bosses(unittest.TestCase):
                 self.assertIn(name, listed, "%s: %s isn't one of its bosses" % (key, name))
                 self.assertTrue(1 <= p[1] <= len(floors), "%s: %s on floor %s of %d" % (key, name, p[1], len(floors)))
                 self.assertTrue(0 <= p[2] <= 1 and 0 <= p[3] <= 1, "%s: %s off its picture" % (key, name))
+                self.assertFalse(p[2] == 0 and p[3] == 0, "%s: %s in the corner: no place, not a place" % (key, name))
         self.assertGreater(n, 100, "fewer bosses placed than the journals alone give")
+
+    def test_scholomance_is_the_original(self):
+        ns = load()
+        tiles = [t for floor in ns.MapDungeonMaps[289].values() for t in floor.tiles.values()]
+        self.assertEqual(len(tiles), 48)
+        self.assertFalse(set(tiles) & set(range(448178, 448226)), "the rebuilt Scholomance's map (#882)")
+        self.assertEqual(len(list(ns.MapDungeonBosses[289].keys())), 10)
+
+    def test_bosses_the_journals_have_under_another_name(self):
+        bosses = load().MapDungeonBosses
+        for key, floor, names in (
+            (109, 1, ("Dreamscythe and Weaver", "Morphaz and Hazzas")),
+            (209, 1, ("Nekrum Gutchewer", "Shadowpriest Sezz'ziz")),
+            (329, 1, ("Malor the Zealous", "Cannon Master Willey", "Archivist Galford")),
+            (329, 2, ("Baron Rivendare",)),
+            (531, 1, ("Twin Emperors",)),
+        ):
+            for name in names:
+                with self.subTest(boss=name):
+                    self.assertTrue(bosses[key][name], "not placed (#882)")
+                    self.assertEqual(bosses[key][name][1], floor)
+        self.assertTrue(bosses[48]["Gelihast"])
+        self.assertIsNone(bosses[48]["Geilhast"], "one boss, spelled two ways in the game's list, pinned twice")
 
 
 class InstanceHereTests(unittest.TestCase):
@@ -222,6 +246,28 @@ class InstanceHereTests(unittest.TestCase):
             view.prev:GetScript("OnClick")(view.prev)
             assert(first.icon.image == 501 and first.index == 1)
             assert(queries == 1 and renders == 3)
+        """)
+
+    def test_bosses_at_one_place_stand_side_by_side(self):
+        self.lua.execute("""
+            OpenMap.MapDungeonBosses = { [36] = {
+                ["Rhahk'Zor"] = { 1, .3, .5 }, Sneed = { 1, .302, .504 }, Gilnid = { 1, .6, .5 },
+                Cookie = { 1, .9, .5 }, ["Mr. Smite"] = { 1, .9, .5 },
+            } }
+            assert(Find(36) == "Deadmines")
+            local pins, at = OpenMapDungeonView.bossPins, {}
+            for i = 1, 5 do
+                local pin = pins[i]
+                function pin:SetPoint(_, _, _, x, y) at[self.name] = { x, y } end
+            end
+            local page = OpenMapDungeonView.page
+            function page:GetSize() return 1000, 500 end
+            worldmap.RedrawBossPins()
+            assert(at["Rhahk'Zor"][1] == 300 and at["Rhahk'Zor"][2] == -250)
+            assert(at.Sneed[1] >= 300 + pins[1]:GetWidth(), "one pin over the other")
+            assert(at.Gilnid[1] == 600, "a boss on its own was moved")
+            local a, b = at.Cookie[1], at["Mr. Smite"][1]
+            assert(math.max(a, b) == 900 and math.min(a, b) <= 900 - pins[1]:GetWidth(), "stepped off the map's edge")
         """)
 
     def test_boss_portraits_can_read_the_optional_journal_without_opening_it(self):
