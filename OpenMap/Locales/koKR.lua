@@ -620,6 +620,7 @@ L["gold-bordered dots for your party and raid"] = "파티원과 공격대원을 
 L["how the map reopens, and middle-click to center on you"] = "지도가 다시 열리는 방식, 마우스 가운데 버튼 클릭으로 내 위치를 중심에 놓기"
 L["in your log"] = "퀘스트 목록에 있음"
 L["map brightness"] = "지도 밝기"
+L["more bosses on the dungeon maps, and the original Scholomance's map"] = "던전 지도에 더 많은 우두머리 표시, 원래 스칼로맨스의 지도"
 L["needs flight masters you haven't learned"] = "발견하지 못한 비행 지점을 거쳐야 함"
 L["none to speak of"] = "거의 없음"
 L["off"] = "끔"

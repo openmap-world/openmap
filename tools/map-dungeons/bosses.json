@@ -1,10 +1,544 @@
 {
+ "33": {
+  "Archmage Arugal": {
+   "floor": 6,
+   "x": 0.6244,
+   "y": 0.211,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place on the whole dungeon's map, through the game's map tables"
+  },
+  "Fenrus the Devourer": {
+   "floor": 4,
+   "x": 0.5388,
+   "y": 0.5564,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place on the whole dungeon's map, through the game's map tables"
+  },
+  "Odo the Blindwatcher": {
+   "floor": 7,
+   "x": 0.5565,
+   "y": 0.7983,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place on the whole dungeon's map, through the game's map tables"
+  },
+  "Razorclaw the Butcher": {
+   "floor": 2,
+   "x": 0.4885,
+   "y": 0.2414,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  },
+  "Rethilgore": {
+   "floor": 1,
+   "x": 0.6663,
+   "y": 0.7232,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  },
+  "Wolf Master Nandos": {
+   "floor": 6,
+   "x": 0.5607,
+   "y": 0.6356,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place on the whole dungeon's map, through the game's map tables"
+  }
+ },
+ "34": {
+  "Bazil Thredd": {
+   "floor": 1,
+   "x": 0.8584,
+   "y": 0.5174,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  },
+  "Dextren Ward": {
+   "floor": 1,
+   "x": 0.144,
+   "y": 0.209,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place, on this same picture"
+  },
+  "Hamhock": {
+   "floor": 1,
+   "x": 0.7849,
+   "y": 0.4576,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  },
+  "Kam Deepfury": {
+   "floor": 1,
+   "x": 0.69,
+   "y": 0.302,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place, on this same picture"
+  },
+  "Targorr the Dread": {
+   "floor": 1,
+   "x": 0.5018,
+   "y": 0.2138,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  }
+ },
+ "36": {
+  "Miner Johnson": {
+   "floor": 1,
+   "x": 0.5202,
+   "y": 0.5024,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  }
+ },
  "47": {
   "Roogug": {
    "floor": 1,
    "x": 0.4271,
    "y": 0.563,
    "source": "a player's report (#318, 2026-11-16): moved to the middle of the dungeon, past the rope bridge; the report's circle on the floor"
+  }
+ },
+ "48": {
+  "Baron Aquanis": {
+   "floor": 2,
+   "x": 0.4094,
+   "y": 0.7598,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place on the whole dungeon's map, through the game's map tables"
+  },
+  "Lorgus Jett": {
+   "floor": 2,
+   "x": 0.3741,
+   "y": 0.4756,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place on the whole dungeon's map, through the game's map tables"
+  }
+ },
+ "109": {
+  "Atal'alarion": {
+   "floor": 1,
+   "x": 0.5,
+   "y": 0.455,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place, on this same picture"
+  },
+  "Dreamscythe": {
+   "floor": 1,
+   "x": 0.432,
+   "y": 0.397,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place, on this same picture"
+  },
+  "Hazzas": {
+   "floor": 1,
+   "x": 0.4977,
+   "y": 0.868,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  },
+  "Morphaz": {
+   "floor": 1,
+   "x": 0.465,
+   "y": 0.868,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  },
+  "Weaver": {
+   "floor": 1,
+   "x": 0.467,
+   "y": 0.4794,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  }
+ },
+ "189": {
+  "Arcanist Doan": {
+   "floor": 2,
+   "x": 0.8339,
+   "y": 0.7427,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  },
+  "Bloodmage Thalnos": {
+   "floor": 1,
+   "x": 0.2402,
+   "y": 0.5611,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  },
+  "Herod": {
+   "floor": 3,
+   "x": 0.789,
+   "y": 0.1012,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  },
+  "High Inquisitor Fairbanks": {
+   "floor": 4,
+   "x": 0.5621,
+   "y": 0.2541,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  },
+  "High Inquisitor Whitemane": {
+   "floor": 4,
+   "x": 0.491,
+   "y": 0.168,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place, on this same picture"
+  },
+  "Houndmaster Loksey": {
+   "floor": 2,
+   "x": 0.2943,
+   "y": 0.8427,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  },
+  "Interrogator Vishas": {
+   "floor": 1,
+   "x": 0.721,
+   "y": 0.598,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place, on this same picture"
+  }
+ },
+ "229": {
+  "General Drakkisath": {
+   "floor": 7,
+   "x": 0.3505,
+   "y": 0.5001,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  },
+  "The Beast": {
+   "floor": 7,
+   "x": 0.6449,
+   "y": 0.3139,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  },
+  "Warchief Rend Blackhand": {
+   "floor": 7,
+   "x": 0.4875,
+   "y": 0.2564,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  }
+ },
+ "230": {
+  "Princess Moira Bronzebeard": {
+   "floor": 2,
+   "x": 0.9136,
+   "y": 0.1127,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  }
+ },
+ "289": {
+  "Doctor Theolen Krastinov": {
+   "floor": 3,
+   "x": 0.8877,
+   "y": 0.4581,
+   "source": "Blizzard's map: the skull painted in its room (Hall of the Damned)"
+  },
+  "Instructor Malicia": {
+   "floor": 3,
+   "x": 0.726,
+   "y": 0.7036,
+   "source": "Blizzard's map: the skull painted in its room (The Coven)"
+  },
+  "Jandice Barov": {
+   "floor": 3,
+   "x": 0.5414,
+   "y": 0.1445,
+   "source": "Blizzard's map: the skull painted in its room (beside the crypt)"
+  },
+  "Kirtonos": {
+   "floor": 2,
+   "x": 0.495,
+   "y": 0.1025,
+   "source": "Blizzard's map: the skull painted in its room (Chamber of Summoning)"
+  },
+  "Lady Illucia Barov": {
+   "floor": 4,
+   "x": 0.6722,
+   "y": 0.1512,
+   "source": "Blizzard's map: the skull painted in its room (The Shadow Vault)"
+  },
+  "Lord Alexei Barov": {
+   "floor": 4,
+   "x": 0.7919,
+   "y": 0.2979,
+   "source": "Blizzard's map: the skull painted in its room (Barov Family Vault)"
+  },
+  "Lorekeeper Polkelt": {
+   "floor": 3,
+   "x": 0.7231,
+   "y": 0.2216,
+   "source": "Blizzard's map: the skull painted in its room (Hall of Secrets)"
+  },
+  "Ras Frostwhisperer": {
+   "floor": 4,
+   "x": 0.4037,
+   "y": 0.8099,
+   "source": "Blizzard's map: the skull painted in its room (The Laboratory)"
+  },
+  "Rattlegore": {
+   "floor": 3,
+   "x": 0.3159,
+   "y": 0.6452,
+   "source": "Blizzard's map: the skull painted in its room (The Great Ossuary)"
+  },
+  "The Ravenian": {
+   "floor": 4,
+   "x": 0.6742,
+   "y": 0.4835,
+   "source": "Blizzard's map: the skull painted in its room (Vault of the Ravenian)"
+  }
+ },
+ "329": {
+  "Crimson Hammersmith": {
+   "floor": 1,
+   "x": 0.1173,
+   "y": 0.4782,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place on the whole dungeon's map, through the game's map tables"
+  },
+  "Skul": {
+   "floor": 1,
+   "x": 0.837,
+   "y": 0.3989,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  },
+  "Stonespine": {
+   "floor": 2,
+   "x": 0.6644,
+   "y": 0.5136,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place on the whole dungeon's map, through the game's map tables"
+  }
+ },
+ "389": {
+  "Bazzalan": {
+   "floor": 1,
+   "x": 0.416,
+   "y": 0.872,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place, on this same picture"
+  },
+  "Jergosh the Invoker": {
+   "floor": 1,
+   "x": 0.341,
+   "y": 0.815,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place, on this same picture"
+  },
+  "Oggleflint": {
+   "floor": 1,
+   "x": 0.563,
+   "y": 0.381,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place, on this same picture"
+  },
+  "Taragaman the Hungerer": {
+   "floor": 1,
+   "x": 0.409,
+   "y": 0.579,
+   "source": "Instance Journal (public domain, OpenMap/LICENSES): its place, on this same picture"
+  }
+ },
+ "429": {
+  "Lord Hel'nurath": {
+   "floor": 4,
+   "x": 0.3843,
+   "y": 0.5749,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  },
+  "Tsu'zee": {
+   "floor": 3,
+   "x": 0.3199,
+   "y": 0.146,
+   "source": "AtlasLoot Revival (MIT, OpenMap/LICENSES): its pin, from the whole 1024 x 768 texture to the 1002 x 668 shown"
+  }
+ },
+ "2959": {
+  "Arcane Anomaly": {
+   "floor": 1,
+   "x": 0.5312,
+   "y": 0.809,
+   "source": "Wowhead's sightings of NPC 245999 (16, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  },
+  "Atrexis the Grave Knight": {
+   "floor": 2,
+   "x": 0.5376,
+   "y": 0.5782,
+   "source": "Wowhead's sightings of NPC 247126 (70, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  },
+  "Fel Ancient": {
+   "floor": 1,
+   "x": 0.5123,
+   "y": 0.5534,
+   "source": "Wowhead's sightings of NPC 246003 (24, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  },
+  "Lyn the Ignored": {
+   "floor": 2,
+   "x": 0.6748,
+   "y": 0.1797,
+   "source": "Wowhead's sightings of NPC 247032 (5, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  },
+  "Mana Devourer": {
+   "floor": 1,
+   "x": 0.4155,
+   "y": 0.7229,
+   "source": "Wowhead's sightings of NPC 246008 (6, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  },
+  "Mana Elemental": {
+   "floor": 1,
+   "x": 0.6605,
+   "y": 0.5142,
+   "source": "Wowhead's sightings of NPC 246016 (24, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks; Wowhead calls the boss Arcanic Enigma, the one between the same two others in both lists"
+  },
+  "Shade of the Archmage": {
+   "floor": 1,
+   "x": 0.5642,
+   "y": 0.2323,
+   "source": "Wowhead's sightings of NPC 246020 (3, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  },
+  "Unstable Sentinel": {
+   "floor": 1,
+   "x": 0.6113,
+   "y": 0.439,
+   "source": "Wowhead's sightings of NPC 246017 (25, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  }
+ },
+ "2998": {
+  "Highland Horror": {
+   "floor": 1,
+   "x": 0.084,
+   "y": 0.4121,
+   "source": "Wowhead's sightings of NPC 260808 (9, 2026-12-30): the middle of them, moved onto this picture by its landmarks"
+  },
+  "Relic Guardian": {
+   "floor": 1,
+   "x": 0.3599,
+   "y": 0.6613,
+   "source": "Wowhead's sightings of NPC 260326 (7, 2026-12-30): the middle of them, moved onto this picture by its landmarks"
+  },
+  "Saltspine": {
+   "floor": 1,
+   "x": 0.4788,
+   "y": 0.4262,
+   "source": "Wowhead's sightings of NPC 260322 (17, 2026-12-30): the middle of them, moved onto this picture by its landmarks"
+  },
+  "Shadetooth": {
+   "floor": 1,
+   "x": 0.3694,
+   "y": 0.4873,
+   "source": "Wowhead's sightings of NPC 260325 (18, 2026-12-30): the middle of them, moved onto this picture by its landmarks"
+  }
+ },
+ "2999": {
+  "Bjork": {
+   "floor": 1,
+   "x": 0.4049,
+   "y": 0.3657,
+   "source": "Wowhead's sightings of NPC 256097 (60, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  },
+  "Lordaeron Captain": {
+   "floor": 1,
+   "x": 0.3457,
+   "y": 0.4163,
+   "source": "Wowhead's sightings of NPC 255699 (8, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  },
+  "Rath'mael": {
+   "floor": 1,
+   "x": 0.4533,
+   "y": 0.6312,
+   "source": "Wowhead's sightings of NPC 250657 (8, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  },
+  "The Abandoned": {
+   "floor": 1,
+   "x": 0.4054,
+   "y": 0.5285,
+   "source": "Wowhead's sightings of NPC 250631 (4, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  },
+  "The Butcher": {
+   "floor": 1,
+   "x": 0.6055,
+   "y": 0.6974,
+   "source": "Wowhead's sightings of NPC 250660 (18, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks; Wowhead calls the boss The Baron, the one of its seven the game's list has no other name for"
+  },
+  "Viktor the Vile": {
+   "floor": 1,
+   "x": 0.3773,
+   "y": 0.6581,
+   "source": "Wowhead's sightings of NPC 256035 (4, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  },
+  "Witherfang": {
+   "floor": 1,
+   "x": 0.6783,
+   "y": 0.3975,
+   "source": "Wowhead's sightings of NPC 250483 (55, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  }
+ },
+ "3065": {
+  "Durgen Dirgehammer": {
+   "floor": 1,
+   "x": 0.5082,
+   "y": 0.182,
+   "source": "Wowhead's sightings of NPC 261319 (61, 2026-12-30): the middle of them, moved onto this picture by its landmarks"
+  },
+  "Faldrim Anvilmar": {
+   "floor": 1,
+   "x": 0.5008,
+   "y": 0.6637,
+   "source": "Wowhead's sightings of NPC 261306 (57, 2026-12-30): the middle of them, moved onto this picture by its landmarks"
+  },
+  "Infurnus": {
+   "floor": 1,
+   "x": 0.7103,
+   "y": 0.5084,
+   "source": "Wowhead's sightings of NPC 261316 (34, 2026-12-30): the middle of them, moved onto this picture by its landmarks; Wowhead calls the boss Magmatus, the one of its four the game's list has no other name for"
+  },
+  "Plunder": {
+   "floor": 1,
+   "x": 0.5378,
+   "y": 0.5065,
+   "source": "Wowhead's sightings of NPC 261311 (83, 2026-12-30): the middle of them, moved onto this picture by its landmarks"
+  }
+ },
+ "minimap:2999": {
+  "Bjork": {
+   "floor": 1,
+   "x": 0.5,
+   "y": 0.3307,
+   "source": "Wowhead's sightings of NPC 256097 (60, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  },
+  "Lordaeron Captain": {
+   "floor": 1,
+   "x": 0.4451,
+   "y": 0.3769,
+   "source": "Wowhead's sightings of NPC 255699 (8, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  },
+  "Rath'mael": {
+   "floor": 1,
+   "x": 0.5443,
+   "y": 0.575,
+   "source": "Wowhead's sightings of NPC 250657 (8, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  },
+  "The Abandoned": {
+   "floor": 1,
+   "x": 0.5002,
+   "y": 0.4804,
+   "source": "Wowhead's sightings of NPC 250631 (4, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  },
+  "The Butcher": {
+   "floor": 1,
+   "x": 0.6851,
+   "y": 0.6366,
+   "source": "Wowhead's sightings of NPC 250660 (18, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks; Wowhead calls the boss The Baron, the one of its seven the game's list has no other name for"
+  },
+  "Viktor the Vile": {
+   "floor": 1,
+   "x": 0.474,
+   "y": 0.5993,
+   "source": "Wowhead's sightings of NPC 256035 (4, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  },
+  "Witherfang": {
+   "floor": 1,
+   "x": 0.7529,
+   "y": 0.3613,
+   "source": "Wowhead's sightings of NPC 250483 (55, 2026-12-30): the one nearest their middle, moved onto this picture by its landmarks"
+  }
+ },
+ "minimap:3065": {
+  "Durgen Dirgehammer": {
+   "floor": 1,
+   "x": 0.4349,
+   "y": 0.3783,
+   "source": "Wowhead's sightings of NPC 261319 (61, 2026-12-30): the middle of them, moved onto this picture by its landmarks"
+  },
+  "Faldrim Anvilmar": {
+   "floor": 1,
+   "x": 0.429,
+   "y": 0.7579,
+   "source": "Wowhead's sightings of NPC 261306 (57, 2026-12-30): the middle of them, moved onto this picture by its landmarks"
+  },
+  "Infurnus": {
+   "floor": 1,
+   "x": 0.5954,
+   "y": 0.6355,
+   "source": "Wowhead's sightings of NPC 261316 (34, 2026-12-30): the middle of them, moved onto this picture by its landmarks; Wowhead calls the boss Magmatus, the one of its four the game's list has no other name for"
+  },
+  "Plunder": {
+   "floor": 1,
+   "x": 0.4584,
+   "y": 0.634,
+   "source": "Wowhead's sightings of NPC 261311 (83, 2026-12-30): the middle of them, moved onto this picture by its landmarks"
   }
  }
 }

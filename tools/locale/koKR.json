@@ -645,5 +645,6 @@
  "Highlight quest in log on click": "클릭 시 퀘스트 목록에서 퀘스트 강조",
  "A click on a quest's icon on the map also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's selected in the quest log. For addons that track only your zone's quests (Quest Pin). Turn it off if your tracked quests stop updating in fights.": "지도에서 퀘스트 아이콘을 클릭하면, 추적 중이 아닌 퀘스트도 게임 자체의 퀘스트 아이콘처럼 추적하여 퀘스트 목록에서 선택됩니다. 현재 지역의 퀘스트만 추적하는 애드온(Quest Pin)을 위한 설정입니다. 전투 중에 추적 중인 퀘스트가 갱신되지 않으면 끄십시오.",
  "Widen the window for the quest log": "퀘스트 목록만큼 창 넓히기",
- "While the quest log is open, the windowed map grows by its width, so the map keeps its size. Off: the window keeps the size you set, and the map makes room for the log.": "퀘스트 목록이 열려 있는 동안 창 모드 지도가 그 너비만큼 넓어져 지도 크기가 그대로 유지됩니다. 끄면 창은 설정한 크기를 유지하고 지도가 퀘스트 목록에 자리를 내줍니다."
+ "While the quest log is open, the windowed map grows by its width, so the map keeps its size. Off: the window keeps the size you set, and the map makes room for the log.": "퀘스트 목록이 열려 있는 동안 창 모드 지도가 그 너비만큼 넓어져 지도 크기가 그대로 유지됩니다. 끄면 창은 설정한 크기를 유지하고 지도가 퀘스트 목록에 자리를 내줍니다.",
+ "more bosses on the dungeon maps, and the original Scholomance's map": "던전 지도에 더 많은 우두머리 표시, 원래 스칼로맨스의 지도"
 }

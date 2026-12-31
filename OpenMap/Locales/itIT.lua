@@ -620,6 +620,7 @@ L["gold-bordered dots for your party and raid"] = "punti con bordo dorato per il
 L["how the map reopens, and middle-click to center on you"] = "come si riapre la mappa e il clic centrale per centrarla su di te"
 L["in your log"] = "nel registro"
 L["map brightness"] = "la luminosità della mappa"
+L["more bosses on the dungeon maps, and the original Scholomance's map"] = "più boss sulle mappe delle spedizioni e la mappa della Scholomance originale"
 L["needs flight masters you haven't learned"] = "richiede maestri di volo che non hai ancora scoperto"
 L["none to speak of"] = "trascurabile"
 L["off"] = "disattivata"

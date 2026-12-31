@@ -645,5 +645,6 @@
  "Highlight quest in log on click": "点击时在任务日志中高亮任务",
  "A click on a quest's icon on the map also tracks the quest if it isn't tracked, as the game's own quest icons do, so it's selected in the quest log. For addons that track only your zone's quests (Quest Pin). Turn it off if your tracked quests stop updating in fights.": "在地图上点击任务图标时，如果该任务尚未被追踪，也会像游戏自带的任务图标一样追踪它，使其在任务日志中被选中。适用于只追踪当前区域任务的插件（Quest Pin）。如果追踪的任务在战斗中停止更新，请关闭此项。",
  "Widen the window for the quest log": "为任务日志加宽窗口",
- "While the quest log is open, the windowed map grows by its width, so the map keeps its size. Off: the window keeps the size you set, and the map makes room for the log.": "任务日志打开时，窗口地图加宽日志的宽度，地图保持原大小。关闭：窗口保持你设定的大小，地图为任务日志让出空间。"
+ "While the quest log is open, the windowed map grows by its width, so the map keeps its size. Off: the window keeps the size you set, and the map makes room for the log.": "任务日志打开时，窗口地图加宽日志的宽度，地图保持原大小。关闭：窗口保持你设定的大小，地图为任务日志让出空间。",
+ "more bosses on the dungeon maps, and the original Scholomance's map": "地下城地图上的更多首领，以及原版通灵学院的地图"
 }

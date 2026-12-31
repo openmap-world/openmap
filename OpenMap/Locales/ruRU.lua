@@ -620,6 +620,7 @@ L["gold-bordered dots for your party and raid"] = "точки с золотой 
 L["how the map reopens, and middle-click to center on you"] = "повторное открытие карты и центрирование на вас щелчком средней кнопки мыши"
 L["in your log"] = "в журнале"
 L["map brightness"] = "яркость карты"
+L["more bosses on the dungeon maps, and the original Scholomance's map"] = "больше боссов на картах подземелий и карта изначального Некроситета"
 L["needs flight masters you haven't learned"] = "нужны распорядители полетов, которых вы еще не открыли"
 L["none to speak of"] = "почти нет"
 L["off"] = "выкл."
