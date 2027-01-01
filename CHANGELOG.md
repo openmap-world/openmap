@@ -1,5 +1,14 @@
 # OpenMap changelog
 
+## Unreleased
+
+### Fixed
+
+- **Stratholme works with Dungeon Journal**: Dungeon Journal splits it into two wings, so OpenMap found no
+  page for it and opened its own map over Dungeon Journal's. Inside, Dungeon Journal's map of the wing you're
+  in is left to it now (OpenMap's still opens until Dungeon Journal knows the wing). Its bosses get their
+  portraits, and "Open in Dungeon Journal" opens that wing, or the first one from outside.
+
 ## v0.8.19.2 (2026-12-16)
 
 ### Fixed

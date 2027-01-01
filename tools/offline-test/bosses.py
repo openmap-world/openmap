@@ -501,6 +501,71 @@ class InstanceHereTests(unittest.TestCase):
             assert(shown() == nil and journal.CurrentDungeon() == nil, 'Journal received a guessed default wing')
         """)
 
+    def split_journal(self, groups=True):
+        self.lua.execute("""
+            here = nil
+            journal, toggle, shown = JournalWithMaps(function() return here end)
+            journal.DB = {
+                ['Stratholme: Undead'] = { bosses = { { name = 'Baron Rivendare', displayID = 902 },
+                    { name = 'Skul', displayID = 903 } } },
+                ['Stratholme: Living'] = { bosses = { { name = 'Timmy the Cruel', displayID = 901 },
+                    { name = 'Skul', displayID = 903 } } },
+            }
+            journal.DUNGEON_MAPS = { ['Stratholme: Living'] = {}, ['Stratholme: Undead'] = {} }
+            strat = { 329, 'Stratholme' }
+        """)
+        if groups:
+            self.lua.execute("journal.RunLogWingGroups = { [329] = { 'Stratholme: Living', 'Stratholme: Undead' } }")
+        else:
+            self.lua.execute("journal.ORDER = { 'Stratholme: Living', 'Stratholme: Undead' }")
+
+    def test_journal_owns_the_map_of_a_dungeon_it_splits_into_wings(self):
+        for groups in (True, False):
+            with self.subTest(groups=groups):
+                if not groups:
+                    self.doCleanups()
+                    self.setUp()
+                self.split_journal(groups)
+                self.lua.execute("""
+                    assert(Find(329) == 'Stratholme', "no map at all while Journal doesn't know the wing")
+                    here = 'Stratholme: Undead'
+                    assert(Find(329) == nil and shown() == here, "OpenMap covered Journal's map")
+                    toggle:Click()
+                    assert(Find(329) == nil and shown() == nil, "OpenMap covered the World Map choice")
+                    ForeverDungeonJournalDB = { worldMapOverlay = false }
+                    assert(Find(329) == 'Stratholme', "Journal's overlay is off")
+                """)
+
+    def test_split_dungeon_opens_the_wing_here_else_the_first(self):
+        for groups in (True, False):
+            with self.subTest(groups=groups):
+                if not groups:
+                    self.doCleanups()
+                    self.setUp()
+                self.split_journal(groups)
+                self.lua.execute("""
+                    assert(worldmap.DungeonJournalPage(strat) == 'Stratholme: Living')
+                    here = 'Stratholme: Undead'
+                    assert(worldmap.DungeonJournalPage(strat) == here)
+                    here = 'Scholomance'
+                    assert(worldmap.DungeonJournalPage(strat) == 'Stratholme: Living')
+                    local ids = worldmap.DungeonJournalBossDisplayIDs(strat)
+                    assert(ids['Timmy the Cruel'] == 901 and ids['Baron Rivendare'] == 902 and ids.Skul == 903)
+                    journal.DB['Stratholme: Living'].previewOnly = true
+                    assert(worldmap.DungeonJournalPage(strat) == 'Stratholme: Undead')
+                """)
+
+    def test_a_wing_openmap_lists_itself_borrows_no_other_wings_page(self):
+        self.lua.execute("""
+            local journal = JournalWithMaps(function() return 'Dire Maul: East' end)
+            journal.RunLogWingGroups = { [429] = { 'Dire Maul: East', 'Dire Maul: West' } }
+            assert(worldmap.DungeonJournalPage({ 429, 'Dire Maul - North' }) == nil)
+            assert(worldmap.DungeonJournalPage({ 429, 'Dire Maul - West' }) == 'Dire Maul: West')
+            journal.DB = { ['Old Deadmines'] = {} }
+            journal.INSTANCE_ID_TO_DUNGEON = { [36] = 'Old Deadmines' }
+            assert(worldmap.DungeonJournalPage({ 36, 'Deadmines' }) == 'Old Deadmines')
+        """)
+
     def test_quill_inks_and_widths_on_a_dungeons_map(self):
         # (the quill's tray isn't up over a dungeon's map: its bar picks the ink and width, #333)
         self.lua.execute("""
