@@ -154,6 +154,7 @@ local function Tile(layer, fid, cont)
 		t.mask = mask
 	end
 	t[1]:SetTexture(fid, nil, nil, "LINEAR")
+	t[1].omFilter = "LINEAR"
 	S.FadeIn(t[1], 0)                   -- (in toward its mix, not popping in: UpdateMinimap says where, S.SetAlphaSoft)
 	t.omA = nil                 -- (its alpha set again: UpdateMinimap skips an unchanged one)
 	return t
@@ -217,6 +218,7 @@ local function ShowLOD(layer, cont, level, per, keys, tx0, tx1, ty0, ty1, alpha)
 					if u0 and u1 then           -- (none for a piece off the stitched world: Outland's, on 530)
 						t = LODPiece(layer, cont, -level)
 						t:SetTexture(LOD .. cont .. "_" .. per .. "_" .. col .. "_" .. row, nil, nil, "LINEAR")
+						t.omFilter = "LINEAR"
 						S.FadeIn(t, 0)
 						t.omA = nil             -- (a pooled one's: set again below)
 						lodPieces[key] = t
@@ -429,6 +431,7 @@ local function UpdateGapMinimap(conts, u, v, hu, hv, alpha)
 									tex.cont = cont
 								end
 								tex:SetTexture(fid, nil, nil, "LINEAR")
+								tex.omFilter = "LINEAR"
 								S.FadeIn(tex, 0)
 								tex:SetVertexColor(Tint(GapTone(cu, cv)))
 								S.PlaceWorld(tex, math.min(u0, u1), math.min(v0, v1), math.max(u0, u1), math.max(v0, v1))
@@ -472,6 +475,7 @@ local function UpdateGrain(layer, u, v, hu, hv, amount)
 		for i, spec in ipairs({ { GRAIN, 1 }, { GRAIN, 2 }, { TOOTH, 1 }, { TOOTH, 2 } }) do
 			local tex = layer:CreateTexture(nil, "OVERLAY", nil, i)
 			tex:SetTexture(spec[1], "REPEAT", "REPEAT")
+			tex.omWrap = "REPEAT"
 			grain[i] = { tex = tex, octave = spec[2], tooth = spec[1] == TOOTH }
 		end
 	end
@@ -603,6 +607,7 @@ local function Pictures(frame, c, layer, r, g, b)
 			local hu, hv = p[j + 4] / 2 * ku, p[j + 4] / 2 * kv
 			local tex = frame:CreateTexture(nil, layer, nil, math.min(7, math.floor((i - 1) * 16 / n) - 8))
 			tex:SetTexture(p[j + 1], "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE", "TRILINEAR")
+			tex.omWrap, tex.omFilter = "CLAMPTOBLACKADDITIVE", "TRILINEAR"
 			tex:SetTexCoord(0, p[j + 6], p[j + 7], 1)
 			tex:SetRotation(p[j + 5])
 			tex:SetDesaturation(MINI_DESAT)

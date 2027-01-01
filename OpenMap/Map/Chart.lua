@@ -176,6 +176,7 @@ local function Texture(name, layer, sub, wrap)
 	if not tex then
 		tex = frame:CreateTexture(nil, layer, nil, sub)
 		tex:SetTexture(TEX .. name, wrap, wrap, "TRILINEAR")
+		tex.omWrap, tex.omFilter = wrap, "TRILINEAR"
 		regions[name] = tex
 	end
 	return tex
@@ -184,6 +185,7 @@ end
 local function Mask(file, wrap)
 	local m = frame:CreateMaskTexture()
 	m:SetTexture(file, wrap, wrap)
+	m.omWrap = wrap
 	return m
 end
 

@@ -1407,7 +1407,7 @@ local function Preload(pin)
 		for _, file in ipairs(f and f.tiles or {}) do
 			n = n + 1
 			preload.tex[n] = preload.tex[n] or preload:CreateTexture()
-			preload.tex[n]:SetTexture(file)
+			preload.tex[n]:SetTexture(file, nil, nil, "TRILINEAR")
 		end
 	end
 end
@@ -2678,7 +2678,7 @@ local function HoldStep(self)
 			t:SetVertexColor(0, 0, 0)
 			holdTex[i] = t
 		end
-		t:SetTexture(holdFiles[i])
+		t:SetTexture(holdFiles[i], nil, nil, "TRILINEAR")   -- (as the floors set them: a copy per filter, Extras.lua)
 		t:Show()
 	end
 	holdNext = last + 1
