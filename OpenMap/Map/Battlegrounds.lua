@@ -5,6 +5,8 @@
 -- does: the painted map leads, the minimap's trees, rocks and buildings come in closer, toward the
 -- world's Minimap detail setting at the deepest zoom. Only the canvas's zoom steps are OpenMap's;
 -- Blizzard's map does the rest. Off (Battleground maps), or with the Gamepad UI: the game's map as it was.
+-- A land off the stitched world with a map of its own (Zephras Isle, Data/Isles.lua) is done the same way,
+-- whatever the Battleground maps switch: its minimap shows through a mask of its land.
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -16,6 +18,7 @@ mod.defaults.bgMaps = true      -- battlegrounds' maps zoom, with the minimap's 
 
 local TILE = 1600 / 3           -- yards per minimap tile
 local FEATHER = ns.Media.tex .. "MapFeather"   -- (the focus box's soft edge: Stitch.lua's edge mask)
+local ISLE = ns.Media.tex .. "MapIsle\\"   -- (an isle's land, by its game map: tools/map-data/isles.py)
 local ZOOM_STEP = 1.25          -- each wheel notch (WorldMap.lua's)
 local DEEP_YARDS = 360          -- the deepest zoom shows this many yards across the map's long side ...
 local LEAST_DEEP = 4            -- ... and goes at least this far in
@@ -25,6 +28,7 @@ local DEEP_FADE = { 0.5, 1 }    -- ... and takes over toward its most opacity (s
 local map, sc, layer, mask
 local shownID                   -- the battleground whose tiles are up
 local tiles = {}                -- textures of shownID's tiles
+local afterFight = false        -- an isle's zoom steps are waiting for the fight to end
 local deepest = {}              -- uiMapID -> the deepest zoom (times its fit)
 
 -- (not with the game's Gamepad UI on: it reads the canvas's zoom steps as the map changes, and the
@@ -32,7 +36,8 @@ local deepest = {}              -- uiMapID -> the deepest zoom (times its fit)
 local function PadUI()
 	return (mod.PadViewOn and mod.PadViewOn()) or (InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled()) or false
 end
-local function Data(mapID) return ns.MapBattlegrounds and mapID and ns.MapBattlegrounds[mapID] end
+local function Isle(mapID) return ns.MapIsles and mapID and ns.MapIsles[mapID] end
+local function Data(mapID) return ns.MapBattlegrounds and mapID and ns.MapBattlegrounds[mapID] or Isle(mapID) end
 -- (the battleground you're in: WorldMap.lua and Window.lua leave its map's layout and clicks to Blizzard, and here
 -- its zoom steps are Blizzard's (Report AFK reads them, #472); only the minimap's detail is put over it)
 local function Inside(mapID)
@@ -44,8 +49,8 @@ local function Inside(mapID)
 	return instanceID == nil or instanceID == bg[1]
 end
 mod.InsideBattleground = Inside
-local function On() return mod.db.bgMaps ~= false and not PadUI() end
-function mod.IsBattlegroundMap(mapID) return Data(mapID) ~= nil end
+local function On(mapID) return (mod.db.bgMaps ~= false or Isle(mapID) ~= nil) and not PadUI() end
+function mod.IsBattlegroundMap(mapID) return Data(mapID) ~= nil and not Isle(mapID) end
 
 local function Smooth(x, r)
 	local t = math.max(0, math.min(1, (x - r[1]) / (r[2] - r[1])))
@@ -90,7 +95,9 @@ local function Mix(mapID, zoom)
 	-- (the battleground you're in: its map doesn't zoom there, so the detail shows only with Minimap detail set to show
 	-- at every zoom, "Always" (minimapFrom at its least, Close.lua), at Minimap strength; otherwise none)
 	if Inside(mapID) then return (mod.db.minimapFrom or 20) <= 1 and math.min(base, most) or 0 end
-	local mix = math.min(base, most) * Smooth(zoom, MINI_FADE)
+	-- (an isle is open world: Minimap detail at "Always" shows it on the whole map too, as the world's)
+	local always = Isle(mapID) and (mod.db.minimapFrom or 20) <= 1
+	local mix = math.min(base, most) * (always and 1 or Smooth(zoom, MINI_FADE))
 	local deep = Deepest(mapID)
 	return mix + (most - mix) * Smooth(zoom, { deep * DEEP_FADE[1], deep * DEEP_FADE[2] })
 end
@@ -108,7 +115,6 @@ local function Layer()
 	-- (only inside the battleground on Blizzard's map: not over its frame and portraits, nor the land
 	-- round it nobody reaches; Data/Battlegrounds.lua's focus box)
 	mask = layer:CreateMaskTexture()
-	mask:SetTexture(FEATHER, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 	return layer
 end
 
@@ -142,6 +148,8 @@ local function Show(mapID)
 	local w, h = f:GetParent():GetWidth(), f:GetParent():GetHeight()
 	if not w or w <= 0 or not h or h <= 0 then return end
 	local focus = bg[6] or { 0, 0, 1, 1 }
+	-- (an isle's own mask: its land, whose tiles are black round it)
+	mask:SetTexture(bg[7] and (ISLE .. bg[7]) or FEATHER, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 	mask:ClearAllPoints()
 	mask:SetPoint("TOPLEFT", f, "TOPLEFT", focus[1] * w, -focus[2] * h)
 	mask:SetSize((focus[3] - focus[1]) * w, (focus[4] - focus[2]) * h)
@@ -177,7 +185,7 @@ local function Refresh()
 	local mapID = map:GetMapID()
 	-- (the battleground you're in too: only the tiles' layer, OpenMap's own frame among the canvas's, as the stitched
 	-- map's art is; nothing written on Blizzard's frames or its zoom steps, which Report AFK reads, #472)
-	if map:IsShown() and On() and Data(mapID) and not mod.IsStitched() then
+	if map:IsShown() and On(mapID) and Data(mapID) and not mod.IsStitched() then
 		Show(mapID)
 	else
 		Hide()
@@ -188,7 +196,10 @@ end
 -- to the deepest, a wheel notch apart, as the world map's. After WorldMap.lua's own hook, which leaves
 -- a map that isn't stitched to Blizzard
 local function ZoomLevels(self)
-	if not On() or not Data(self.mapID) or mod.IsStitched() then return end
+	if not On(self.mapID) or not Data(self.mapID) or mod.IsStitched() then return end
+	-- (an isle's in a fight: Blizzard's zoom steps stand, as on the world map, WorldMap.lua's OnCreateZoomLevels;
+	-- OpenMap's come in as it ends)
+	if Isle(self.mapID) and InCombatLockdown() then afterFight = true return end
 	-- (not on the map of the battleground you're in, whatever the switch: Blizzard works its canvas's scale out from
 	-- these steps as it resets the map, a right-click on a group dot reads that scale before its handlers, and with
 	-- OpenMap's steps written there Report AFK was blocked, #472. Its map opened from outside still zooms)
@@ -208,7 +219,7 @@ function mod.SetBattlegroundMaps(on)
 	mod.db.bgMaps = on and true or false
 	-- (not from here on the map of the battleground you're in: Blizzard makes its zoom steps again as the map next opens,
 	-- and the switch off leaves nothing of OpenMap's on it from then: no zoom steps written, no tiles, #472)
-	if map and map:IsShown() and Data(map:GetMapID()) and not Inside(map:GetMapID()) and not InCombatLockdown() then
+	if map and map:IsShown() and mod.IsBattlegroundMap(map:GetMapID()) and not Inside(map:GetMapID()) and not InCombatLockdown() then
 		sc:CreateZoomLevels()
 		sc:ResetZoom()
 	end
@@ -264,6 +275,12 @@ function mod:SetupBattlegrounds(worldMap)
 	if map.OnCanvasScaleChanged then hooksecurefunc(map, "OnCanvasScaleChanged", Fade) end
 	map:HookScript("OnShow", Refresh)
 	map:HookScript("OnHide", Hide)
+	local fight = CreateFrame("Frame")
+	fight:RegisterEvent("PLAYER_REGEN_ENABLED")
+	fight:SetScript("OnEvent", function()
+		if afterFight and map:IsShown() and Isle(map:GetMapID()) and not mod.IsStitched() then sc:CreateZoomLevels() end
+		afterFight = false
+	end)
 	if map:IsShown() then
 		if Data(map:GetMapID()) and not Inside(map:GetMapID()) then sc:CreateZoomLevels() end
 		Refresh()

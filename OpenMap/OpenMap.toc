@@ -56,6 +56,7 @@ Data\Forever\DungeonDrawn.lua
 Data\Forever\DungeonMinimap.lua
 Data\Forever\DungeonBosses.lua
 Data\Forever\Battlegrounds.lua
+Data\Forever\Isles.lua
 Data\Forever\Grade.lua
 Data\Forever\Levels.lua
 Data\Forever\Fishing.lua

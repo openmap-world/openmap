@@ -1,5 +1,13 @@
 # OpenMap changelog
 
+## Unreleased
+
+### New
+
+- **Zephras Isle zooms in, with the minimap's detail** (#17, asked by kitocato, who worked out where its minimap
+  lies): the isle's map zooms with the wheel like the world map, and the game's minimap of it comes in up close, as
+  Minimap detail is set.
+
 ## v0.8.19.2 (2026-12-16)
 
 ### Fixed

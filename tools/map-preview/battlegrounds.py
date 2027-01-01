@@ -8,6 +8,7 @@
 #
 # usage: python -P tools/map-preview/battlegrounds.py <cache dir> <World of Warcraft folder> <out dir> [build]
 #   (the map art's tables from wago.tools into the cache: build, the one Battlegrounds.lua was made from)
+#   OPENMAP_BG_DATA=Isles: the lands off the stitched world (Data/<client>/Isles.lua) instead, through their masks
 #   OPENMAP_BG_MIX=0.5: every preview at that mix instead (to check the tiles lie on the art)
 import csv, io, math, os, re, sys, time, urllib.request
 import numpy as np
@@ -22,7 +23,7 @@ from casc import Casc
 if len(sys.argv) < 4:
     sys.exit("usage: python -P tools/map-preview/battlegrounds.py <cache dir> <World of Warcraft folder> <out dir> [build]")
 cache, wow, out = sys.argv[1], sys.argv[2], sys.argv[3]
-SRC = open(os.path.join(clients.DATA, "Battlegrounds.lua"), encoding="utf-8").read()
+SRC = open(os.path.join(clients.DATA, os.environ.get("OPENMAP_BG_DATA", "Battlegrounds") + ".lua"), encoding="utf-8").read()
 BUILD = sys.argv[4] if len(sys.argv) > 4 else re.search(r"from build (\S+?)'s", SRC).group(1)
 os.makedirs(out, exist_ok=True)
 UA = {"User-Agent": "openmap-tools/1"}
@@ -58,10 +59,10 @@ def tint():
 
 def parse():
     bgs = {}
-    for m in re.finditer(r'\[(\d+)\] = \{ (\d+), "([^"]*)", \{ ([^}]*) \}, \{ ([^}]*) \}, \{(.*?)\}, \{ ([^}]*) \} \}', SRC, re.S):
+    for m in re.finditer(r'\[(\d+)\] = \{ (\d+), "([^"]*)", \{ ([^}]*) \}, \{ ([^}]*) \}, \{(.*?)\}, \{ ([^}]*) \}(?:, (\d+))? \}', SRC, re.S):
         tiles = {int(k): int(v) for k, v in re.findall(r"\[(\d+)\] = (\d+)", m.group(6))}
         bgs[int(m.group(1))] = (int(m.group(2)), m.group(3), [float(x) for x in m.group(4).split(",")],
-                                [float(x) for x in m.group(5).split(",")], tiles, [float(x) for x in m.group(7).split(",")])
+                                [float(x) for x in m.group(5).split(",")], tiles, [float(x) for x in m.group(7).split(",")], m.group(8))
     return bgs
 
 
@@ -75,7 +76,7 @@ def main():
             art_tiles.setdefault(int(r["UiMapArtID"]), {})[(int(r["RowIndex"]), int(r["ColIndex"]))] = int(r["FileDataID"])
     T = tint()
     feather = Image.open(os.path.join(clients.TEX, "MapFeather.tga")).getchannel("A")
-    for ui, (mid, name, box, part, tiles, focus) in sorted(parse().items()):
+    for ui, (mid, name, box, part, tiles, focus, own) in sorted(parse().items()):
         # Blizzard's map: its 4 x 3 tiles of 256, the picture the top-left 1002 x 668
         paint = Image.new("RGBA", (1024, 768))
         for (row, col), fid in art_tiles[art_of[ui]].items():
@@ -104,7 +105,8 @@ def main():
         # where it shows: MapFeather over the focus box (Battlegrounds.lua's mask)
         fl, ft = int(round(focus[0] * W * S)), int(round(focus[1] * H * S))
         fr, fb = int(round(focus[2] * W * S)), int(round(focus[3] * H * S))
-        fm = np.asarray(feather.resize((fr - fl, fb - ft), Image.BILINEAR)).astype(np.float32) / 255
+        shape = Image.open(os.path.join(clients.TEX, "MapIsle", own + ".tga")).getchannel("A") if own else feather
+        fm = np.asarray(shape.resize((fr - fl, fb - ft), Image.BILINEAR)).astype(np.float32) / 255
         mask = np.zeros_like(cover)
         sa, sb, ra, rb = max(fl, 0), min(fr, W * S), max(ft, 0), min(fb, H * S)
         mask[ra:rb, sa:sb] = fm[ra - ft:rb - ft, sa - fl:sb - fl]
@@ -112,7 +114,7 @@ def main():
         big = np.asarray(paint.convert("RGB").resize((W * S, H * S), Image.BILINEAR)).astype(np.float32) / 255
         across = max(x1 - x0, y1 - y0)
         deep = max(LEAST_DEEP, across / DEEP_YARDS)
-        slug = re.sub(r"[^a-z]+", "-", name.lower()).strip("-")
+        slug = re.sub(r"[^a-z]+", "-", name.lower()).strip("-") + ("-%d" % ui if own else "")
         for label, zoom in (("1-whole", 1.0), ("2-zoom%.1fx" % ZOOM_STEP ** STEPS_IN, ZOOM_STEP ** STEPS_IN), ("3-deepest%.1fx" % deep, deep)):
             mix = min(MIX, DEEP) * smooth(zoom, MINI_FADE)
             mix = mix + (DEEP - mix) * smooth(zoom, (deep * DEEP_FADE[0], deep * DEEP_FADE[1]))
