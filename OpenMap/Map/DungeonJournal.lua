@@ -26,36 +26,109 @@ function mod.DungeonJournalMapShown()
 	return Safe.Call(dj.IsWorldMapOverlayAttached) and true or false
 end
 
+local function HasPage(dj, key)
+	local entry = type(key) == "string" and dj.DB[key]
+	return type(entry) == "table" and not entry.previewOnly
+end
+
 -- Journal's page names can use different punctuation ("Scarlet Monastery: Graveyard").
-function mod.DungeonJournalPage(inst, dj)
-	dj = dj or Journal()
-	if not dj then return end
+local function NamedPage(inst, dj)
 	-- (its own name, then the others it goes by in the Journal: "Stormwind Stockade", "The Stockade", #289)
 	local wants = { mod.DungeonNameKey(inst[2]) }
 	for _, alt in ipairs(mod.DungeonNameAliases and mod.DungeonNameAliases[inst[2]] or {}) do wants[#wants + 1] = mod.DungeonNameKey(alt) end
 	for _, want in ipairs(wants) do
-		for key, entry in pairs(dj.DB) do
-			if type(entry) == "table" and not entry.previewOnly and mod.DungeonNameKey(key) == want then return key end
+		for key in pairs(dj.DB) do
+			if HasPage(dj, key) and mod.DungeonNameKey(key) == want then return key end
 		end
 	end
+end
+
+-- Whether OpenMap lists this instance once. Where it lists each wing itself, a wing without a page
+-- of its own has none: its neighbours' pages are other places.
+local function Whole(inst)
+	local id = inst[1]
+	if type(id) ~= "number" or id == 0 then return false end
+	local places = ns.MapPlaces or {}
+	local function Other(other) return other[1] == id and other[2] ~= inst[2] end
+	for _, g in ipairs(places.instances or {}) do
+		for _, other in ipairs(g[4] or {}) do
+			if Other(other) then return false end
+		end
+	end
+	for _, other in ipairs(places.unplaced or {}) do
+		if Other(other) then return false end
+	end
+	return true
+end
+
+-- The pages Journal keeps for a dungeon OpenMap lists whole: the wings Journal splits it into
+-- ("Stratholme: Living", "Stratholme: Undead"), or the one page it files under that instance.
+local function SplitPages(inst, dj)
+	if not Whole(inst) then return end
+	local pages = {}
+	local groups = type(dj.RunLogWingGroups) == "table" and dj.RunLogWingGroups[inst[1]]
+	for _, key in ipairs(type(groups) == "table" and groups or {}) do
+		if HasPage(dj, key) then pages[#pages + 1] = key end
+	end
+	if pages[1] then return pages end
+	local filed = type(dj.INSTANCE_ID_TO_DUNGEON) == "table" and dj.INSTANCE_ID_TO_DUNGEON[inst[1]]
+	if HasPage(dj, filed) then return { filed } end
+	-- (a Journal without those tables: by the wings' names, in Journal's order)
+	local prefix = mod.DungeonNameKey(inst[2]) .. ": "
+	for key in pairs(dj.DB) do
+		if HasPage(dj, key) and mod.DungeonNameKey(key):sub(1, #prefix) == prefix then pages[#pages + 1] = key end
+	end
+	if not pages[1] then return end
+	local rank = {}
+	for i, key in ipairs(type(dj.ORDER) == "table" and dj.ORDER or {}) do rank[key] = i end
+	table.sort(pages, function(a, b)
+		local x, y = rank[a] or math.huge, rank[b] or math.huge
+		if x ~= y then return x < y end
+		return a < b
+	end)
+	return pages
+end
+
+-- The wing Journal has the player in, if it's one of these.
+local function PageHere(dj, pages)
+	local here = Safe.Call(dj.CurrentDungeon)
+	for _, key in ipairs(pages) do
+		if key == here then return key end
+	end
+end
+
+function mod.DungeonJournalPage(inst, dj)
+	dj = dj or Journal()
+	if not dj then return end
+	local key = NamedPage(inst, dj)
+	if key then return key end
+	local pages = SplitPages(inst, dj)
+	if pages then return PageHere(dj, pages) or pages[1] end
 end
 
 -- Read the optional Journal's display IDs without opening a page or borrowing its portraits.
 function mod.DungeonJournalBossDisplayIDs(inst)
 	local dj = Journal()
 	if not dj then return end
-	local key = mod.DungeonJournalPage(inst, dj)
-	local bosses = key and dj.DB[key].bosses
-	if type(bosses) ~= "table" then return end
+	local key = NamedPage(inst, dj)
+	local pages = key and { key } or SplitPages(inst, dj)
+	if not pages then return end
 	local ids, seen = {}, {}
 	local displays = type(dj.STATIC_DISPLAY_IDS) == "table" and dj.STATIC_DISPLAY_IDS or {}
-	for _, boss in ipairs(bosses) do
-		local name = boss.name
-		if type(name) == "string" then
-			local id = boss.displayID
-			if not Safe.Finite(id) or id <= 0 then id = displays[boss.npcID or boss.portraitNpcID] end
-			ids[name] = not seen[name] and Safe.Finite(id) and id > 0 and id or nil
-			seen[name] = true
+	for _, page in ipairs(pages) do
+		local bosses = dj.DB[page].bosses
+		local mine = {}
+		for _, boss in ipairs(type(bosses) == "table" and bosses or {}) do
+			local name = boss.name
+			if type(name) == "string" then
+				local id = boss.displayID
+				if not Safe.Finite(id) or id <= 0 then id = displays[boss.npcID or boss.portraitNpcID] end
+				id = Safe.Finite(id) and id > 0 and id or nil
+				-- (twice on one page is ambiguous; the same boss on two wings is one boss)
+				local again = seen[name] and (mine[name] or ids[name] ~= id)
+				ids[name] = not again and id or nil
+				seen[name], mine[name] = true, true
+			end
 		end
 	end
 	return ids
@@ -126,12 +199,13 @@ function mod.DungeonJournalHandlesMap(inst, record, sharedInstance)
 	-- A Journal page can exist even when its dungeon overlay is turned off.
 	local settings = _G.ForeverDungeonJournalDB
 	if type(settings) == "table" and settings.worldMapOverlay == false then return end
-	local key = mod.DungeonJournalPage(inst, dj)
+	local key = NamedPage(inst, dj)
 	if key then
 		if record and type(dj.DUNGEON_MAPS) == "table" and dj.DUNGEON_MAPS[key] then OfferWing(dj, key, record) end
 		return true
 	end
-	if sharedInstance then
+	-- (Journal may not know yet which of its wings this is: until it shows one, OpenMap's map stands)
+	if sharedInstance or SplitPages(inst, dj) then
 		local toggle = _G.ForeverDungeonJournalWorldMapToggle
 		return Safe.Call(dj.IsWorldMapOverlayAttached) or (toggle and Safe.Call(toggle.IsVisible, toggle))
 	end
