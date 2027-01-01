@@ -977,6 +977,9 @@ local function WarmSlot(list, i)
 end
 -- (a frame with more regions than this isn't read: { f:GetRegions() } that long overflows Lua's stack, #414.
 -- The art's own frames have a few hundred; thousands are icons' hidden anchors, no files to hold)
+-- files.how: each file's wrap and filter as the map sets them. The game keeps a file's copy per wrap and
+-- filter: held in another mode, the map's own copy went all the same and was read again at each opening.
+-- (masks clamp to black and art is trilinear unless the region says: omWrap, omFilter)
 local WARM_REGIONS, EMPTY = 4000, {}
 local function WarmCollect(f, files, seen)
 	local many = f.GetNumRegions and f:GetNumRegions() > WARM_REGIONS
@@ -984,9 +987,18 @@ local function WarmCollect(f, files, seen)
 		if #files >= WARM_MOST then return end
 		-- (a zone texture still fading in as the map closed is at alpha 0 but has its file: kept too,
 		-- or that part of the view came in late again at the next opening. omStep: Stitch's loader fade)
-		if r:IsObjectType("Texture") and r:IsShown() and ((r:GetAlpha() or 0) > 0 or r.omStep) then
+		-- (a mask isn't a "Texture": its own kind, in use while it's anchored)
+		local mask = r:IsObjectType("MaskTexture")
+		if r:IsShown() and (mask and r:GetPoint()
+			or r:IsObjectType("Texture") and ((r:GetAlpha() or 0) > 0 or r.omStep)) then
 			local file = r:GetTexture()
-			if file and not seen[file] then seen[file] = true files[#files + 1] = file end
+			if file and not seen[file] then
+				seen[file] = true
+				files[#files + 1] = file
+				files.how = files.how or {}
+				files.how[file] = { r.omWrap or mask and "CLAMPTOBLACKADDITIVE" or nil,
+					r.omFilter or not (mask or r.omWrap) and "TRILINEAR" or nil }
+			end
 		end
 	end
 	for _, c in ipairs((f.GetNumChildren and f:GetNumChildren() > WARM_REGIONS) and EMPTY or { f:GetChildren() }) do
@@ -998,14 +1010,20 @@ local function WarmHold()
 	if mod.db.keepWarm == false or not ns.MapStitch.IsBuilt() then return end
 	local root = ns.MapStitch.Root()
 	if not root then return end
-	local files = {}
-	local ok, err = pcall(WarmCollect, root, files, {})
+	local files, seen = {}, {}
+	local ok, err = pcall(WarmCollect, root, files, seen)
+	-- (the sea chart's frame is beside the art's, not under it)
+	local chart = ns.MapStitch.Chart and ns.MapStitch.Chart.Frame()
+	if ok and chart and chart:IsShown() then ok, err = pcall(WarmCollect, chart, files, seen) end
 	if not ok then geterrorhandler()(err) return end
 	for i, file in ipairs(files) do
 		local t = WarmSlot(warmTex, i)
 		-- A quick reopen can leave files held. Slots past warmN are new or already released.
 		local empty = i > warmN
-		if empty or t:GetTexture() ~= file then t:SetTexture(file) end
+		if empty or t:GetTexture() ~= file then
+			local how = files.how and files.how[file] or {}
+			t:SetTexture(file, how[1], how[1], how[2])
+		end
 		if empty or not t:IsShown() then t:Show() end
 	end
 	for i = #files + 1, warmN do warmTex[i]:SetTexture(nil) warmTex[i]:Hide() end
@@ -1030,7 +1048,7 @@ Around.feed:SetScript("OnUpdate", function(self)
 			local i = Around.at
 			if i <= #files then
 				local t = WarmSlot(Around.tex, i)
-				t:SetTexture(files[i])
+				t:SetTexture(files[i], nil, nil, "TRILINEAR")   -- (zone art and baked tiles: as the map sets them)
 				t:Show()
 				Around.at = i + 1
 				-- (the slots in use so far, an earlier set's beyond them included: what the opening lets go)

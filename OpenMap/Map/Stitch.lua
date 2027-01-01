@@ -698,6 +698,7 @@ local function PlaceLand(mapID)
 	local mask, land = Feather(contRoot, p, FEATHER_WIDE), Feather(contRoot, p, LAND .. mapID)
 	local field = contRoot:CreateTexture(nil, "ARTWORK", nil, 2)
 	field:SetTexture(LAND .. mapID, nil, nil, "LINEAR")
+	field.omFilter = "LINEAR"
 	field:SetVertexColor(LAND_TINT[1], LAND_TINT[2], LAND_TINT[3])
 	field:SetDesaturation(LAND_DESAT)
 	Record(field, p.left, p.top, w, h)
@@ -709,6 +710,7 @@ local function PlaceLand(mapID)
 		local grain = contRoot:CreateTexture(nil, "ARTWORK", nil, 6)
 		local size = GRAIN_TILE * o[1]
 		grain:SetTexture(GRAIN, "REPEAT", "REPEAT")
+		grain.omWrap = "REPEAT"
 		grain:SetTexCoord(o[2], o[2] + w / size, o[2] * 1.7, o[2] * 1.7 + h / size)
 		grain:SetVertexColor(1, 1, 1, o[3])
 		Record(grain, p.left, p.top, w, h)
@@ -735,6 +737,7 @@ local function PlaceLand(mapID)
 					local tex = contRoot:CreateTexture(nil, "ARTWORK", nil, 2 + n)
 					local s_ = paper * o[1]
 					tex:SetTexture(PAPER, "REPEAT", "REPEAT")
+					tex.omWrap = "REPEAT"
 					tex:SetTexCoord(x / s_ + o[2], (x + size) / s_ + o[2], y / s_ + o[2] * 1.7, (y + size) / s_ + o[2] * 1.7)
 					tex:SetVertexColor(1, 1, 1, o[3])
 					Record(tex, x, y, size, size)
@@ -755,6 +758,7 @@ local function PlaceLand(mapID)
 	for i = 1, 2 do
 		local tex = contRoot:CreateTexture(nil, "ARTWORK", nil, 1)
 		tex:SetTexture(HATCH, "REPEAT", "REPEAT")
+		tex.omWrap = "REPEAT"
 		tex:AddMaskTexture(coast)
 		tex:Hide()
 		h.tex[i] = tex
@@ -1581,6 +1585,7 @@ function S.BuildNow(parent, artLevel, range, iconLevel)
 	local sea = root:CreateTexture(nil, "BACKGROUND", nil, -8)
 	if seaOn then
 		sea:SetTexture(SEA_FIELD_OUT, nil, nil, "LINEAR")
+		sea.omFilter = "LINEAR"
 	else
 		local c = ns.ClientMaps.seaColor or SEA
 		sea:SetColorTexture(c[1], c[2], c[3], 1)
@@ -1592,6 +1597,7 @@ function S.BuildNow(parent, artLevel, range, iconLevel)
 	if paperOut then
 		local tex, k = root:CreateTexture(nil, "BACKGROUND", nil, -7), paperOut[1]
 		tex:SetTexture(PAPER, "REPEAT", "REPEAT")
+		tex.omWrap = "REPEAT"
 		tex:SetVertexColor(paperOut[2], paperOut[3], paperOut[4], 1)
 		Record(tex, -SEA_REACH * W, -SEA_REACH * H, (1 + 2 * SEA_REACH) * W, (1 + 2 * SEA_REACH) * H)
 		tex:SetTexCoord(-SEA_REACH * W / k, (1 + SEA_REACH) * W / k, -SEA_REACH * H / k, (1 + SEA_REACH) * H / k)
@@ -1600,6 +1606,7 @@ function S.BuildNow(parent, artLevel, range, iconLevel)
 	for i, file in ipairs(seaOn and { SEA_DARK, SEA_LIGHT } or NONE) do
 		local tex = root:CreateTexture(nil, "BACKGROUND", nil, -7)
 		tex:SetTexture(file, "REPEAT", "REPEAT")
+		tex.omWrap = "REPEAT"
 		Record(tex, -SEA_REACH * W, -SEA_REACH * H, (1 + 2 * SEA_REACH) * W, (1 + 2 * SEA_REACH) * H)
 		outer[i] = tex
 	end
@@ -1612,6 +1619,7 @@ function S.BuildNow(parent, artLevel, range, iconLevel)
 			local w, h = p.layer.layerWidth * p.sx, p.layer.layerHeight * p.sy
 			local field = root:CreateTexture(nil, "BACKGROUND", nil, mapID == WORLD and -6 or -5)
 			field:SetTexture(SEA_FIELD .. mapID, nil, nil, "LINEAR")
+			field.omFilter = "LINEAR"
 			Record(field, p.left, p.top, w, h)
 			local fade = Feather(root, p, FEATHER_WIDE)
 			field:AddMaskTexture(fade)
@@ -1622,6 +1630,7 @@ function S.BuildNow(parent, artLevel, range, iconLevel)
 	for i = 1, seaOn and 4 or 0 do
 		local tex = root:CreateTexture(nil, "BACKGROUND", nil, -5 + i)
 		tex:SetTexture(i % 2 == 1 and SEA_DARK or SEA_LIGHT, "REPEAT", "REPEAT")
+		tex.omWrap = "REPEAT"
 		tex:Hide()
 		seaPaper[i] = tex
 	end
@@ -1825,6 +1834,7 @@ function S.BuildNow(parent, artLevel, range, iconLevel)
 			if Baked.english then
 				local tex = f:CreateTexture(nil, "ARTWORK")
 				tex:SetTexture(TEX .. "MapBanner\\" .. c.mapID, nil, nil, "LINEAR")
+				tex.omFilter = "LINEAR"
 				Record(tex, p.left + bx * p.sx, p.top + by * p.sy, bw * p.sx, bh * p.sy)
 				c.bannerTexs = { tex }
 			elseif ns.MapBannerHoles and ns.MapBannerHoles[b[1]] then
@@ -4022,6 +4032,7 @@ function Shade.Places.Frame(e, how)
 			local tex = f:CreateTexture(nil, "ARTWORK", nil, n)
 			local s_ = paper * o[1]
 			tex:SetTexture(PAPER, "REPEAT", "REPEAT")
+			tex.omWrap = "REPEAT"
 			tex:SetTexCoord(x / s_ + o[2], (x + w) / s_ + o[2], y / s_ + o[2] * 1.7, (y + h) / s_ + o[2] * 1.7)
 			tex:SetVertexColor(1, 1, 1, o[3])
 			Record(tex, x, y, w, h)

@@ -1,5 +1,14 @@
 # OpenMap changelog
 
+## Unreleased
+
+### Fixed
+
+- **A much shorter hitch as the map reopens** (#433): the art kept in memory while the map is closed was kept in another
+  wrap and filter mode than the map draws it in, which the game counts as another texture. So its own were let go
+  and read from disk again at every opening. They're now held as the map sets them, the zones' masks and the sea chart
+  too, and a dungeon's floors the same way.
+
 ## v0.8.19.2 (2026-12-16)
 
 ### Fixed
