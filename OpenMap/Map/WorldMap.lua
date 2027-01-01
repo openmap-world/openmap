@@ -2101,7 +2101,8 @@ local function Setup()
 	sc:HookScript("OnMouseDown", pinBtn.Down)
 	-- Listen directly: Blizzard's canvas click dispatcher only tracks left/right buttons.
 	sc:HookScript("OnMouseUp", function(_, button)
-		if active and button == "MiddleButton" then mod:FindMe(true) end
+		if button ~= "MiddleButton" then return end
+		if active or (ns.MapIsles and ns.MapIsles[map:GetMapID()]) then mod:FindMe(true) end
 	end)
 	sc:HookScript("OnMouseUp", pinBtn.Up)
 	sc:HookScript("OnUpdate", Animate)
@@ -2457,6 +2458,8 @@ function mod.PanTo(u, v)
 	sc.targetScrollX = Clamp(x, sc.scrollXExtentsMin, sc.scrollXExtentsMax)
 	sc.targetScrollY = Clamp(y, sc.scrollYExtentsMin, sc.scrollYExtentsMax)
 end
+-- for Battlegrounds.lua: the view of a map off the stitched world (Zephras Isle's), put at once
+function mod.SetIsleView(scale, x, y) if not active and not InCombatLockdown() then SetView(scale, x, y) end end
 function mod.Animating() return anim ~= nil end
 function mod.FitZoom(mapID) return FitZoom(mapID) end
 -- the deepest zoom (the menu's slider and the options): the zoom levels are rebuilt for it

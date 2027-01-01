@@ -37,6 +37,7 @@ local function UnitMapPosition(unit, mapID)
 	if Safe.IsSecret(x) or Safe.IsSecret(y) or not x or not y or (x == 0 and y == 0) then return end
 	return x, y
 end
+mod.UnitMapPosition = UnitMapPosition   -- (Battlegrounds.lua: where you are on an isle's map)
 
 -- a unit's place on the world (normalized), or nil (secret, in an instance, unknown)
 local function UnitWorld(unit)
@@ -59,6 +60,7 @@ function mod.RememberOutsideInstance()
 end
 
 function mod:FindMe(keepZoom)
+	if mod.FindMeOnIsle and mod.FindMeOnIsle(keepZoom) then return end   -- (Zephras Isle, off the stitched world)
 	if not mod.IsStitched() and not (mod.PadViewOn and mod.PadViewOn()) then return end
 	local u, v, best = UnitWorld("player")
 	if not u then

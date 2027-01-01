@@ -11,6 +11,7 @@ from lupa.lua51 import LuaRuntime
 ROOT = Path(__file__).resolve().parents[2] / "OpenMap"
 CLIENT = {"forever": "Forever", "retail": "Retail"}[os.environ.get("OPENMAP_CLIENT", "forever").lower()]
 DATA = ROOT / "Data" / CLIENT / "Battlegrounds.lua"
+ISLES = ROOT / "Data" / CLIENT / "Isles.lua"
 
 
 @unittest.skipUnless(DATA.exists(), "this client has no battlegrounds' data")
@@ -23,7 +24,8 @@ class BattlegroundTests(unittest.TestCase):
                 local was = t[name]
                 t[name] = function(...) local a, b, c = was(...) fn(...) return a, b, c end
             end
-            function InCombatLockdown() return false end
+            fighting = false
+            function InCombatLockdown() return fighting end
             -- regions that remember what was done to them
             local R = {}
             R.__index = R
@@ -53,6 +55,8 @@ class BattlegroundTests(unittest.TestCase):
             function R:SetDesaturation(d) self.desat = d end
             function R:SetVertexColor(r, g, b) self.tint = { r, g, b } end
             function R:HookScript(name, fn) hooks[name] = fn end
+            function R:RegisterEvent(e) self.event = e end
+            function R:SetScript(_, fn) hooks[self.event] = fn end
             function CreateFrame(kind, _, parent) return New(kind, parent) end
 
             canvas = New("Frame")
@@ -85,7 +89,7 @@ class BattlegroundTests(unittest.TestCase):
         """)
         g = self.lua.globals()
         load = self.lua.execute("return function(src, name, ns) local f = assert(loadstring(src, '@' .. name)) return f('OpenMap', ns) end")
-        for path in (DATA, ROOT / "Map" / "Battlegrounds.lua"):
+        for path in (DATA, ISLES, ROOT / "Map" / "Battlegrounds.lua"):
             load(path.read_text(encoding="utf-8"), path.name, g.ns)
         for k, v in self.lua.eval("mod.defaults").items():
             g.mod.db[k] = v
@@ -240,6 +244,86 @@ class BattlegroundTests(unittest.TestCase):
         # (Alterac Valley's map looked at from Warsong Gulch: not the one you're in)
         self.enter(489)
         self.lua.execute("map:Show() map:SetMap(1459)")
+        self.assertGreater(len(self.lua.eval("sc.zoomLevels")), 1)
+
+    # Zephras Isle (Data/Isles.lua): off the stitched world, its map done as a battleground's
+    def test_isle_zooms_with_its_minimap(self):
+        self.lua.execute("map:Show() map:SetMap(2521)")
+        zl = [z.scale for z in self.lua.eval("sc.zoomLevels").values()]
+        self.assertAlmostEqual(zl[-1], 0.8 * self.lua.eval("mod.BattlegroundDeepest(2521)"))
+        layer = self.lua.eval("canvas.kids[1]")
+        self.assertFalse(layer.shown)
+        self.lua.execute("sc.scale = sc.zoomLevels[#sc.zoomLevels].scale map:OnCanvasScaleChanged()")
+        self.assertTrue(layer.shown)
+        tex = [t for t in layer.kids.values() if t.shown and t.kind == "Texture"]
+        self.assertEqual(len(tex), len(list(self.lua.eval("ns.MapIsles[2521][5]").keys())))
+        self.assertAlmostEqual(tex[0].alpha, 0.85, places=3)
+        # its land's mask, there in the addon; a battleground's feathered box again after it
+        mask = [t for t in layer.kids.values() if t.kind == "MaskTexture"][0]
+        self.assertEqual(mask.file, "Tex\\MapIsle\\2991")
+        self.assertTrue((ROOT / "Media" / "Textures" / CLIENT / "MapIsle" / "2991.tga").exists())
+        self.lua.execute("map:SetMap(1460)")
+        self.assertTrue(mask.file.endswith("MapFeather"))
+
+    def test_isle_tiles_inside_its_mask(self):
+        # every tile lies on the map, and the mask covers them all with room round them
+        part = self.lua.eval("mod.BattlegroundTilePart")
+        for mid in self.lua.eval("ns.MapIsles").keys():
+            isle = self.lua.eval("ns.MapIsles")[mid]
+            box = isle[6]
+            for key in isle[5].keys():
+                u0, v0, u1, v1 = part(isle, key)[:4]
+                self.assertTrue(box[1] < u0 < u1 < box[3] and box[2] < v0 < v1 < box[4], (mid, key))
+
+    def test_isle_has_its_own_rules(self):
+        # (not a battleground: the Battleground maps switch and the search's battlegrounds leave it be)
+        self.lua.execute("map:Show() mod.SetBattlegroundMaps(false) map:SetMap(2521)")
+        self.assertGreater(len(self.lua.eval("sc.zoomLevels")), 1)
+        self.assertFalse(self.lua.eval("mod.IsBattlegroundMap(2521)"))
+        self.assertTrue(self.lua.eval("mod.IsBattlegroundMap(1460)"))
+        self.lua.execute("names[2521] = 'Zephras Isle'")
+        self.assertNotIn("Zephras Isle", [p.name for p in self.lua.eval("mod.BattlegroundPlaces()").values()])
+        # Minimap detail at "Always": on the whole map too
+        self.assertEqual(self.lua.eval("mod.BattlegroundMix(2521, 1)"), 0)
+        self.lua.execute("mod.db.minimapFrom = 1")
+        self.assertAlmostEqual(self.lua.eval("mod.BattlegroundMix(2521, 1)"), 0.45, places=3)
+
+    def test_find_me_on_the_isle(self):
+        self.lua.execute("""
+            C_Timer = { After = function(_, fn) fn() end }
+            here = { 0.4, 0.6 }
+            function mod.UnitMapPosition(_, id) if here and id == 2521 then return here[1], here[2] end end
+            function mod.SetIsleView(scale, x, y) view = { scale, x, y } end
+            function mod.OpenAwayMap(id) opened = id map:SetMap(id) return true end
+            map:Show() map:SetMap(2521)
+        """)
+        # the button: centred on you and zoomed in to one of the steps; a middle-click: at the zoom it's at
+        self.assertTrue(self.lua.eval("mod.FindMeOnIsle()"))
+        scale, x, y = self.lua.eval("view").values()
+        self.assertEqual((x, y), (0.4, 0.6))
+        self.assertGreaterEqual(scale, 0.8 * 4 - 1e-9)
+        self.assertLess(scale, 0.8 * 4 * 1.25 + 1e-9)
+        self.lua.execute("sc.scale = 1.7 mod.FindMeOnIsle(true)")
+        self.assertAlmostEqual(self.lua.eval("view[1]"), 1.7)
+        # already further in than that: not taken out
+        self.lua.execute("sc.scale = 9 mod.FindMeOnIsle()")
+        self.assertAlmostEqual(self.lua.eval("view[1]"), 9)
+        self.assertIsNone(self.lua.eval("opened"))
+        # from another map: the isle's put up first
+        self.lua.execute("view = nil names[1413] = 'The Barrens' map:SetMap(1413) mod.FindMeOnIsle()")
+        self.assertEqual(self.lua.eval("opened"), 2521)
+        self.assertEqual(self.lua.eval("view[2]"), 0.4)
+        # not on the isle, or in a fight: left to the world map's Find me, nothing written
+        self.lua.execute("view = nil fighting = true")
+        self.assertFalse(self.lua.eval("mod.FindMeOnIsle()"))
+        self.lua.execute("fighting = false here = nil")
+        self.assertFalse(self.lua.eval("mod.FindMeOnIsle()"))
+        self.assertIsNone(self.lua.eval("view"))
+
+    def test_isle_in_a_fight_waits(self):
+        self.lua.execute("fighting = true map:Show() map:SetMap(2521)")
+        self.assertEqual(len(self.lua.eval("sc.zoomLevels")), 1)
+        self.lua.execute("fighting = false hooks.PLAYER_REGEN_ENABLED()")
         self.assertGreater(len(self.lua.eval("sc.zoomLevels")), 1)
 
     def test_search_places(self):

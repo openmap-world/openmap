@@ -31,6 +31,7 @@ tools/
                   Data/CaveTerrain.lua (the painted caves' minimap alternatives for terrain view)
   map-data/minimap.py  Data/Minimap.lua (the minimap tiles' file IDs)
   map-data/battlegrounds.py  Data/Battlegrounds.lua (each battleground's map and its minimap tiles on it)
+  map-data/isles.py  Data/Isles.lua + MapIsle masks (the same for lands off the stitched world: Zephras Isle)
   map-grade/      Data/Grade.lua + MapBand / MapTerritory / MapCore masks
   map-textures/   edge fades, parchment grain
   map-preview/    renders the stitched map out of game; bakes MapTerritory / MapZoneLand / MapLand / MapMiniLand;
@@ -212,6 +213,8 @@ its fit to a few hundred yards across, and the battleground's own minimap tiles 
 on the canvas (above Blizzard's art, under every icon), as Close.lua's look (`S.MiniTileLook`),
 through a feathered box that leaves the map's frame and portraits alone, mixed in as the world's
 Minimap detail settings say. Blizzard's map does the rest: the player, the group, flags and bases.
+Zephras Isle, its own continent off the stitched world, is done the same way (`Data/Isles.lua`), whatever
+`bgMaps`: its tiles are black round the land, so they show through a mask of it (`MapIsle/`).
 
 ## The closest zoom (`Map/Close.lua`)
 
