@@ -5,7 +5,7 @@ local _, ns = ...
 
 ns.MapChangelog = {
 	{ version = "Unreleased", date = "", heads = { [1] = "New", }, items = {
-		"|cff6e2c0aZephras Isle zooms in, with the minimap's detail|r (#17, asked by kitocato, who worked out where its minimap lies): the isle's map zooms with the wheel like the world map, and the game's minimap of it comes in up close, as Minimap detail is set.",
+		"|cff6e2c0aZephras Isle zooms in, with the minimap's detail|r (#17, asked by kitocato, who worked out where its minimap lies): the isle's map zooms with the wheel like the world map, and the game's minimap of it comes in up close, as Minimap detail is set. Find me and middle-click work there too.",
 	} },
 	{ version = "v0.8.19.2", date = "2026-12-16", heads = { [1] = "Fixed", }, items = {
 		"|cff6e2c0aWith Questie's next version, OpenMap leaves Questie's own icons alone|r (#773, asked by Logonz of Questie): it goes only through the API Questie gives map addons. Questie's icons stay on the usual map. The map in a fight and the controller's map won't show them with that version, until Questie has a way to offer them there. With the Questie you have now they show on every map, as before.",

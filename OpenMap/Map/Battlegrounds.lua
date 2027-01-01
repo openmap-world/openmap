@@ -20,6 +20,7 @@ local TILE = 1600 / 3           -- yards per minimap tile
 local FEATHER = ns.Media.tex .. "MapFeather"   -- (the focus box's soft edge: Stitch.lua's edge mask)
 local ISLE = ns.Media.tex .. "MapIsle\\"   -- (an isle's land, by its game map: tools/map-data/isles.py)
 local ZOOM_STEP = 1.25          -- each wheel notch (WorldMap.lua's)
+local FIND_ZOOM = 4             -- Find me on an isle zooms in to at least this (times its fit)
 local DEEP_YARDS = 360          -- the deepest zoom shows this many yards across the map's long side ...
 local LEAST_DEEP = 4            -- ... and goes at least this far in
 local MINI_FADE = { 1.3, 2.5 }  -- zoom (times the whole map) where the minimap's detail mixes in to Minimap strength
@@ -213,6 +214,36 @@ local function ZoomLevels(self)
 		zoom = zoom * ZOOM_STEP
 	end
 	self.zoomLevels = levels
+end
+
+-- Find me (Nav.lua) where you're on an isle: its map centred on you, put up first if another is; `keepZoom`:
+-- at the zoom it's at. True when it's done here. Not in a fight: Blizzard's map isn't written then
+function mod.FindMeOnIsle(keepZoom)
+	if not map or not map:IsShown() or InCombatLockdown() or PadUI() then return false end
+	for mapID in pairs(ns.MapIsles or {}) do
+		if mod.UnitMapPosition("player", mapID) then
+			local function Centre()
+				if map:GetMapID() ~= mapID or InCombatLockdown() then return end
+				local x, y = mod.UnitMapPosition("player", mapID)
+				local levels, scale = sc.zoomLevels, sc:GetCanvasScale()
+				if not x or not levels or not levels[1] then return end
+				if not keepZoom then
+					for _, level in ipairs(levels) do
+						if level.scale > scale and scale < levels[1].scale * FIND_ZOOM then scale = level.scale end
+					end
+				end
+				mod.SetIsleView(scale, x, y)
+			end
+			if map:GetMapID() == mapID then
+				Centre()
+			else
+				if not mod.OpenAwayMap(mapID) then return false end
+				C_Timer.After(0, Centre)       -- (once the map has changed, and Blizzard has reset its zoom)
+			end
+			return true
+		end
+	end
+	return false
 end
 
 function mod.SetBattlegroundMaps(on)

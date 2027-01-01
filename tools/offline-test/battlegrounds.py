@@ -288,6 +288,38 @@ class BattlegroundTests(unittest.TestCase):
         self.lua.execute("mod.db.minimapFrom = 1")
         self.assertAlmostEqual(self.lua.eval("mod.BattlegroundMix(2521, 1)"), 0.45, places=3)
 
+    def test_find_me_on_the_isle(self):
+        self.lua.execute("""
+            C_Timer = { After = function(_, fn) fn() end }
+            here = { 0.4, 0.6 }
+            function mod.UnitMapPosition(_, id) if here and id == 2521 then return here[1], here[2] end end
+            function mod.SetIsleView(scale, x, y) view = { scale, x, y } end
+            function mod.OpenAwayMap(id) opened = id map:SetMap(id) return true end
+            map:Show() map:SetMap(2521)
+        """)
+        # the button: centred on you and zoomed in to one of the steps; a middle-click: at the zoom it's at
+        self.assertTrue(self.lua.eval("mod.FindMeOnIsle()"))
+        scale, x, y = self.lua.eval("view").values()
+        self.assertEqual((x, y), (0.4, 0.6))
+        self.assertGreaterEqual(scale, 0.8 * 4 - 1e-9)
+        self.assertLess(scale, 0.8 * 4 * 1.25 + 1e-9)
+        self.lua.execute("sc.scale = 1.7 mod.FindMeOnIsle(true)")
+        self.assertAlmostEqual(self.lua.eval("view[1]"), 1.7)
+        # already further in than that: not taken out
+        self.lua.execute("sc.scale = 9 mod.FindMeOnIsle()")
+        self.assertAlmostEqual(self.lua.eval("view[1]"), 9)
+        self.assertIsNone(self.lua.eval("opened"))
+        # from another map: the isle's put up first
+        self.lua.execute("view = nil names[1413] = 'The Barrens' map:SetMap(1413) mod.FindMeOnIsle()")
+        self.assertEqual(self.lua.eval("opened"), 2521)
+        self.assertEqual(self.lua.eval("view[2]"), 0.4)
+        # not on the isle, or in a fight: left to the world map's Find me, nothing written
+        self.lua.execute("view = nil fighting = true")
+        self.assertFalse(self.lua.eval("mod.FindMeOnIsle()"))
+        self.lua.execute("fighting = false here = nil")
+        self.assertFalse(self.lua.eval("mod.FindMeOnIsle()"))
+        self.assertIsNone(self.lua.eval("view"))
+
     def test_isle_in_a_fight_waits(self):
         self.lua.execute("fighting = true map:Show() map:SetMap(2521)")
         self.assertEqual(len(self.lua.eval("sc.zoomLevels")), 1)
